@@ -1,0 +1,12 @@
+{
+    "cSpell.words": [
+        "endfor",
+        "typeform"
+    ],
+    "[html]": {
+        "editor.wordWrapColumn": 400
+    },
+    "editor.wordWrap": "wordWrapColumn",
+    "editor.wordWrapColumn": 120,
+    "debug.console.wordWrap": false
+}

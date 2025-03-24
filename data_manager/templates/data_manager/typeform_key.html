@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{%block page_title %} TypeForm Webhook Key {% endblock %}
+
+
+{% block content %}
+    <h1>Typeform Webhook Key</h1>
+    <p>Enter the TypeForm webhook SSL key here.</p>
+
+    <form action="" method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label class="form-label" for="typeform_key">TypeForm Webhook Key</label>
+            <input class="form-control" type="password" id="typeform_key" name="typeform_key" value="{{ form.typeform_key.value }}"</input>
+            <div id="emailHelp" class="form-text">{{ form.typeform_key.help_text }}</div>
+        </div>
+
+        <input class="btn btn-primary" type="submit" value="Submit">
+    </form>
+
+{% endblock %}

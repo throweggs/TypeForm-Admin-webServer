@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{%block title %} Data Manager {% endblock %}
+
+
+{% block content %}
+<p class="display-5">{{context.information.form_name }} - Page {{page}}</p>
+<p class="lead">If applicable on this form please select the information of the two customer you wish to link together.</p>
+        <form id="{{id}}" action="{% url 'data_manager_pages' page=page typeform_id=typeform_id %}" method="post" class="">
+            {% csrf_token %}
+            <div class="row">
+            <table  class="table  table table-hover">
+                <thead>
+                </thead>
+                <tbody>
+
+                </tbody>
+            </table>
+        </form>
+
+
+{% endblock %}

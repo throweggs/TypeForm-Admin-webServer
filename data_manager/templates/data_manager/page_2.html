@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% load filter_templates %}
+{%block title %} Data Manager {% endblock %}
+
+
+{% block content %}
+
+<p class="display-5">{{context.information.form_name }} - Page {{page}}</p>
+<p class="lead">Please review the questions and choices from the Typeform form and assign them to the appropriate customer profile fields.</p>
+        <form id="{{id}}" action="{% url 'data_manager_pages' page=page typeform_id=typeform_id %}" method="post" class="">
+            {% csrf_token %}
+            <div class="row">
+            <table  class="table  table table-hover">
+                <thead>
+                <tr>
+                    <th class="col">Question Type</th>
+                    <th class="col-5">Question and Choices<br>
+                    <small>These are the questions asked in the Typeform form.</th>
+                    <th class="col">Push to Capitan</th>
+                    <th class="col-7">Attach Questions to Customer Details<br>
+                        <small>Be sure to match similar data types IE dates to dates, phone numbers to phone numbers.</small></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for typeform_id, data in context.fields.items %}
+                <tr>
+                    
+                    {% if data.field_type == "choice" %}
+                    <tr>
+                        <td> -- {{data.field_type}}</td>
+                        <td>{{data.field_title}}</td>
+                    {% elif data.field_type == "multiple_choice" %}
+                    <tr class="table-primary">
+                        <td>{{ data.field_type|remove_characters:"_" }}</td>
+                        <td colspan=4>{{data.field_title}}</td>
+                    {% elif "choice" in data.field_type  %}
+                        <tr class="table-primary">
+                            <td>{{ data.field_type|remove_characters:"_" }}</td>
+                            <td>{{data.field_title}}</td>
+                    {% elif "text" in data.field_type %}
+                    <tr class="table-success">
+                        <td>{{ data.field_type|remove_characters:"_" }}</td>
+                        <td>{{data.field_title}}</td>
+                    {% elif "date" in data.field_type %}
+                        <tr class="table-warning">
+                            <td>{{ data.field_type|remove_characters:"_" }}</td>
+                            <td>{{data.field_title}}</td>
+                    {% elif "phone_number" in data.field_type %}
+                            <tr class="table-light">
+                                <td>{{ data.field_type|remove_characters:"_" }}</td>
+                                <td>{{data.field_title}}</td>
+                    {% else %}
+                            <tr class="table-info">
+                                <td>{{ data.field_type|remove_characters:"_" }}</td>
+                                <td>{{data.field_title}}</td>
+                    {% endif %}
+                    
+
+
+                    {% comment %} PUSH FIELD {% endcomment %}
+                    {% if data.field_type != "multiple_choice" %}
+
+                    <td>
+
+                    <div class="form-check form-switch">
+
+                        <input class="form-check-input" type="checkbox" id="{{data.choice_id}}_push_me" name="{{data.choice_id}}_push_me" data-bs-toggle="collapse" data-bs-target="#assigned_customer_{{data.choice_id}}" {% if data.push_me %} checked {% endif %}>
+                    </div>
+                    </td>
+
+                    <td>
+                        <div class="row collapse {% if data.push_me %} show {% endif %}" id="assigned_customer_{{data.choice_id}}">
+                        
+                            <div class="col-4">
+
+                            {% for person, details in context.persons.items %}
+                                {% if details.active %}
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="radio" 
+                                        name="{{data.choice_id}}_assigned_customer_id" 
+                                        id="{{data.choice_id}}_assigned_customer_id" 
+                                        {% if person == data.assigned_customer_id %} 
+                                        checked 
+                                        {% endif %} 
+                                        value={{person}}>
+                                        <label class="form-check-label" for="{{data.choice_id}}assigned_customer_id">Assign to {{details.label}}</label>
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="radio" 
+                                name="{{data.choice_id}}_assigned_customer_id"
+                                id="{{data.choice_id}}_assigned_customer_id" 
+                                {% if data.assigned_customer_id == "" %} 
+                                checked 
+                                {% endif %} 
+                                value="">
+                                <label class="form-check-label" for="{{data.choice_id}}_assigned_customer"> Unassigned </label>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <label for="{{data.choice_id}}_data_fields_to_update">To which customer profile field should this data be attached...</label>
+                                <select class="form-select" name="{{data.choice_id}}_data_fields_to_update" id="{{data.choice_id}}_data_fields_to_update">
+                                    <option {% if data_point.id not in data.customer_data_field_id or data_point.id not in emergency_contact_data_field_id or data_point.id not in medical_information_data_field_id %} selected {% endif %}>Unassigned</option>
+                                    {{ context }}
+                                    {% for data_point in context.customer_data_fields %}
+                                        {% if data.field_type in data_point.type or data_point.type in data.field_type %}
+
+                                            <option name="{{data.choice_id}}_customer_data_field_id" value="customer_data_field_id_{{data_point.id}}" {{ data_point.id| do_ids_match:data.customer_data_field_id }}>Personal Data: {{data_point.label|remove_characters:"_"}}</option>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% for data_point in context.emergency_contact_fields %}
+
+                                        {% if data.field_type in data_point.type or data_point.type in data.field_type %}
+                                            <option name="{{data.choice_id}}_emergency_contact_data_field_id" value="emergency_contact_data_field_id_{{data_point.id}}" {{ data_point.id| do_ids_match:data.emergency_contact_data_field_id }}>Emergency Data: {{data_point.label|remove_characters:"_"}}</option>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% for data_point in context.medical_information %}
+                                        {% if data.field_type in data_point.type or data_point.type in data.field_type %}
+                                            <option name="{{data.choice_id}}_medical_information_data_field_id" value="medical_information_data_field_id_{{data_point.id}}" {{ data_point.id| do_ids_match:data.medical_information_data_field_id }}>Medical Data: {{data_point.label|remove_characters:"_"}}</option>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% for data_point in context.linked_customer_relation_choices %}
+                                        {% if data.field_type in data_point.type or data_point.type in data.field_type %}
+                                            <option name="{{data.choice_id}}_linked_customer_relation_choices_id" value="linked_customer_relation_choices_id_{{data_point.id}}" {{ data_point.id| do_ids_match:data.linked_customer_relation_choices_id }}>Linked Customer Relation: {{data_point.label|capfirst}}</option>
+                                        {% endif %}
+                                    {% endfor %}
+
+                                </select>
+                            </div>
+                        </div>
+                    </td>
+
+                {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+            </table>
+            </div>
+            <a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Cancel and back to the Home Page</a>
+            <a type="button" class="btn btn-secondary" href="{% url 'data_manager_pages' page=page|add:"-1" typeform_id=typeform_id %}">Cancel and back to the previous page</a>
+            <button type="submit" class="btn btn-primary">Save and Continue</button>
+
+        </form>
+
+
+
+{% endblock %}
+

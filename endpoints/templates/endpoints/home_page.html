@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load static %}
+
+{%block page_title %} Mount Points {% endblock %}
+{% block content %}
+<h> Mount Points </h>
+    {% for mount_point in mount_points %}
+        <p>{{mount_point}}</p>
+    {% endfor %}
+
+
+{% endblock %}
