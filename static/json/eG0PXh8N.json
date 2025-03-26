@@ -18,16 +18,16 @@
             "push_me": false
         },
         "SCxDZNHzqRPs": {
-            "assigned_customer_id": "",
+            "assigned_customer_id": "person_2",
             "customer_data_field_id": "",
-            "medical_information_data_field_id": "",
+            "medical_information_data_field_id": "1",
             "emergency_contact_data_field_id": "",
             "linked_customer_relation_choices_id": "",
             "field_title": "Lets do it",
             "field_type": "choice",
             "field_id": "SCxDZNHzqRPs",
             "choice_id": "SCxDZNHzqRPs",
-            "push_me": false
+            "push_me": true
         },
         "Ltzq55lbJYKb": {
             "assigned_customer_id": "",
@@ -54,28 +54,28 @@
             "push_me": false
         },
         "iHU8GxL2zf7r": {
-            "assigned_customer_id": "",
+            "assigned_customer_id": "person_2",
             "customer_data_field_id": "",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
-            "linked_customer_relation_choices_id": "",
+            "linked_customer_relation_choices_id": "SPO",
             "field_title": "Yes",
             "field_type": "choice",
             "field_id": "iHU8GxL2zf7r",
             "choice_id": "iHU8GxL2zf7r",
-            "push_me": false
+            "push_me": true
         },
         "UsbQchNCkiMs": {
-            "assigned_customer_id": "",
+            "assigned_customer_id": "person_2",
             "customer_data_field_id": "",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
-            "linked_customer_relation_choices_id": "",
+            "linked_customer_relation_choices_id": "SRT",
             "field_title": "No",
             "field_type": "choice",
             "field_id": "UsbQchNCkiMs",
             "choice_id": "UsbQchNCkiMs",
-            "push_me": false
+            "push_me": true
         },
         "bT44ArtZHSvO": {
             "assigned_customer_id": "",
@@ -90,32 +90,32 @@
             "push_me": false
         },
         "B9GSThFUB32D": {
-            "assigned_customer_id": "",
+            "assigned_customer_id": "person_1",
             "customer_data_field_id": "",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
-            "linked_customer_relation_choices_id": "",
+            "linked_customer_relation_choices_id": "PRE",
             "field_title": "Yes",
             "field_type": "choice",
             "field_id": "B9GSThFUB32D",
             "choice_id": "B9GSThFUB32D",
-            "push_me": false
+            "push_me": true
         },
         "ixnqxptgmAkx": {
-            "assigned_customer_id": "",
+            "assigned_customer_id": "person_1",
             "customer_data_field_id": "",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
-            "linked_customer_relation_choices_id": "",
+            "linked_customer_relation_choices_id": "CHI",
             "field_title": "No",
             "field_type": "choice",
             "field_id": "ixnqxptgmAkx",
             "choice_id": "ixnqxptgmAkx",
-            "push_me": false
+            "push_me": true
         },
         "wiWHW3kKjCWY": {
-            "assigned_customer_id": "",
-            "customer_data_field_id": "",
+            "assigned_customer_id": "person_1",
+            "customer_data_field_id": "2",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
             "linked_customer_relation_choices_id": "",
@@ -123,11 +123,11 @@
             "field_type": "short_text",
             "field_id": "wiWHW3kKjCWY",
             "choice_id": "wiWHW3kKjCWY",
-            "push_me": false
+            "push_me": true
         },
         "FywyNSuwaDom": {
-            "assigned_customer_id": "",
-            "customer_data_field_id": "",
+            "assigned_customer_id": "person_2",
+            "customer_data_field_id": "3",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
             "linked_customer_relation_choices_id": "",
@@ -135,7 +135,7 @@
             "field_type": "short_text",
             "field_id": "FywyNSuwaDom",
             "choice_id": "FywyNSuwaDom",
-            "push_me": false
+            "push_me": true
         },
         "HDB8x4OmZAk3": {
             "assigned_customer_id": "",
@@ -150,8 +150,8 @@
             "push_me": false
         },
         "FL1WkeZo49fw": {
-            "assigned_customer_id": "",
-            "customer_data_field_id": "",
+            "assigned_customer_id": "person_1",
+            "customer_data_field_id": "4",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
             "linked_customer_relation_choices_id": "",
@@ -159,7 +159,7 @@
             "field_type": "date",
             "field_id": "FL1WkeZo49fw",
             "choice_id": "FL1WkeZo49fw",
-            "push_me": false
+            "push_me": true
         },
         "zqnUo3ZGa89X": {
             "assigned_customer_id": "",
@@ -174,7 +174,7 @@
             "push_me": false
         },
         "obaPDYFoxmDy": {
-            "assigned_customer_id": "person_1",
+            "assigned_customer_id": "",
             "customer_data_field_id": "",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
@@ -183,7 +183,7 @@
             "field_type": "choice",
             "field_id": "obaPDYFoxmDy",
             "choice_id": "obaPDYFoxmDy",
-            "push_me": true
+            "push_me": false
         },
         "sBJ5VLVaN0iY": {
             "assigned_customer_id": "",
@@ -913,32 +913,38 @@
             ],
             "link_profiles": false,
             "alert": {
-                "prevent_check_in": false,
-                "text": ""
+                "prevent_check_in": true,
+                "text": "BOB"
             },
             "ack_of_risk": {
                 "years": 1,
                 "days": 0,
                 "counts_as_aor": false,
-                "allowed_to_check_in": false
-            }
+                "allowed_to_check_in": true
+            },
+            "linked_profile": false
         },
         "person_2": {
-            "active": false,
-            "label": "",
-            "proficiencies": [],
-            "tags": [],
+            "active": true,
+            "label": "novice",
+            "proficiencies": [
+                281
+            ],
+            "tags": [
+                238
+            ],
             "link_profiles": false,
             "alert": {
                 "prevent_check_in": false,
-                "text": ""
+                "text": "BUILDER"
             },
             "ack_of_risk": {
                 "years": 0,
-                "days": 0,
-                "counts_as_aor": false,
+                "days": 4,
+                "counts_as_aor": true,
                 "allowed_to_check_in": false
-            }
+            },
+            "linked_profile": false
         },
         "person_3": {
             "active": false,
@@ -955,7 +961,8 @@
                 "days": 0,
                 "counts_as_aor": false,
                 "allowed_to_check_in": false
-            }
+            },
+            "linked_profile": false
         },
         "person_4": {
             "active": false,
@@ -972,7 +979,8 @@
                 "days": 0,
                 "counts_as_aor": false,
                 "allowed_to_check_in": false
-            }
+            },
+            "linked_profile": false
         }
     },
     "customer_data_fields": [
@@ -1024,38 +1032,28 @@
     ],
     "linked_customer_relation_choices": [
         {
-            "id": 1,
-            "label": "spouse",
+            "id": "SPO",
+            "label": "Spouse",
             "type": "choice"
         },
         {
-            "id": 2,
-            "label": "partner",
+            "id": "SRT",
+            "label": "Partner",
             "type": "choice"
         },
         {
-            "id": 3,
-            "label": "parent",
+            "id": "PRE",
+            "label": "Parent",
             "type": "choice"
         },
         {
-            "id": 4,
-            "label": "child",
+            "id": "CHI",
+            "label": "Child",
             "type": "choice"
         },
         {
-            "id": 5,
-            "label": "guardian",
-            "type": "choice"
-        },
-        {
-            "id": 6,
-            "label": "ward",
-            "type": "choice"
-        },
-        {
-            "id": 7,
-            "label": "sibling",
+            "id": "SIB",
+            "label": "Sibling",
             "type": "choice"
         }
     ]

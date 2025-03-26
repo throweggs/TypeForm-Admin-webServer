@@ -58,8 +58,10 @@ def process_page_2(post_request, typeform_data):
         field["emergency_contact_data_field_id"] = the_dict.get(
             "emergency_contact_data_field_id", ""
         )
+        field["linked_customer_relation_choices_id"] = the_dict.get(
+            "linked_customer_relation_choices_id", ""
+        )
         field["push_me"] = the_dict.get("push_me", False)
         typeform_data["fields"][field_id] = field
 
-    print(typeform_data)
     return typeform_data

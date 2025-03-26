@@ -5,17 +5,59 @@
 
 {% block content %}
 <p class="display-5">{{context.information.form_name }} - Page {{page}}</p>
-<p class="lead">If applicable on this form please select the information of the two customer you wish to link together.</p>
+
+
         <form id="{{id}}" action="{% url 'data_manager_pages' page=page typeform_id=typeform_id %}" method="post" class="">
             {% csrf_token %}
-            <div class="row">
-            <table  class="table  table table-hover">
-                <thead>
-                </thead>
-                <tbody>
-
-                </tbody>
-            </table>
+                <div class="col card">
+                    <div class="card-header">
+                        <h6>If you require linking customers together as part of the  outcome of this form. Please select the two participants that will need linking together.</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col">
+                                <h6 class="card-subtitle">This Participant is the {% for relation in context.linked_customer_relation_choices %} {{relation.label}} /{% endfor %} etc </h6>
+                                <select class="form-select" name="person_a" id="person_a">
+                                    <option name="unassigned" value="unassigned">Unassigned</option>
+                                    {% for key, person in context.persons.items %}
+                                        {% if person.active %}
+                                            <option name="{{key}}" value="{{key}}" 
+                                            {%if person.linked_profile != False %} 
+                                            selected 
+                                            {% endif %}>
+                                            {{person.label|title}}
+                                            </option>
+                                        {% endif %}
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col">
+                                <h6 class="card-subtitle">of this Participant</h6>
+                                <select class="form-select" name="person_b" id="person_b">
+                                    <option name="unassigned" value="unassigned">Unassigned</option>
+                                    {% for key_b, person_b in context.persons.items %}
+                                        {% if person_b.active %}
+                                            <option name="{{key_b}}" value="{{key_b}}"            
+                                                {% for key_a, person_a in context.persons.items %}
+                                                    {% if person_a.active and person_a.linked_profile == key_b %}
+                                                        selected 
+                                                    {% endif %}
+                                                {% endfor %}>
+                                            {{person_b.label|title}}
+                                            </option>
+                                        {% endif %}
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Cancel and back to the Home Page</a>
+                        <a type="button" class="btn btn-secondary" href="{% url 'data_manager_pages' page=page|add:"-1" typeform_id=typeform_id %}">Cancel and back to the previous page</a>
+                        <button type="submit" class="btn btn-primary">Save and Preview Summary</button>
+                    </div>
+                </div>
+            </div>
         </form>
 
 

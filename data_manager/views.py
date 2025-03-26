@@ -15,6 +15,7 @@ from endpoints.django_tools import create_user, delete_user, get_fields_dict
 from .page_tools.home_page import home_page
 from .page_tools.page_1 import process_page_1
 from .page_tools.page_2 import process_page_2
+from .page_tools.page_3 import process_page_3
 
 
 def ping(request):
@@ -116,6 +117,8 @@ def data_manager_submit(request, page, typeform_id):
         typeform_data = process_page_1(post_request, typeform_data)
     if page == 2:
         typeform_data = process_page_2(post_request, typeform_data)
+    if page == 3:
+        typeform_data = process_page_3(post_request, typeform_data)
 
     save_json_to_file(typeform_id, typeform_data)
 
@@ -177,8 +180,6 @@ def get_proficiencies_and_tags_and_relations(typeform_data):
     for relation in relation_choices:
         if relation["label"].lower() in relations:
             linked_customer_relation_choices.append(relation)
-
-    print(linked_customer_relation_choices)
 
     typeform_data["linked_customer_relation_choices"] = linked_customer_relation_choices
 

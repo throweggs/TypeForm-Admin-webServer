@@ -6,25 +6,32 @@
 {% block content %}
 
 <p class="display-5">{{context.information.form_name }} - Page {{page}}</p>
-<p class="lead">Please review the questions and choices from the Typeform form and assign them to the appropriate customer profile fields.</p>
-        <form id="{{id}}" action="{% url 'data_manager_pages' page=page typeform_id=typeform_id %}" method="post" class="">
-            {% csrf_token %}
+
+<form id="{{id}}" action="{% url 'data_manager_pages' page=page typeform_id=typeform_id %}" method="post" class="">
+    {% csrf_token %}
+    <div class="col card">
+        <div class="card-header">
+            <h6>Please review the questions and choices from the Typeform form and assign them to the appropriate customer profile fields.</h6>
+        </div>
+        <div class="card-body">
             <div class="row">
             <table  class="table  table table-hover">
                 <thead>
-                <tr>
-                    <th class="col">Question Type</th>
-                    <th class="col-5">Question and Choices<br>
-                    <small>These are the questions asked in the Typeform form.</th>
-                    <th class="col">Push to Capitan</th>
-                    <th class="col-7">Attach Questions to Customer Details<br>
-                        <small>Be sure to match similar data types IE dates to dates, phone numbers to phone numbers.</small></th>
-                </tr>
-            </thead>
+                    <tr>
+                        <th class="col">Question Type</th>
+                        <th class="col-5">Question and Choices<br>
+                            <small>These are the questions asked in the Typeform form.
+                        </th>
+                        <th class="col">Push to Capitan</th>
+                        <th class="col-7">Attach Questions to Customer Details<br>
+                            <small>Be sure to match similar data types IE dates to dates, phone numbers to phone numbers.</small>
+                        </th>
+                    </tr>
+                </thead>
             <tbody>
                 {% for typeform_id, data in context.fields.items %}
                 <tr>
-                    
+                
                     {% if data.field_type == "choice" %}
                     <tr>
                         <td> -- {{data.field_type}}</td>
@@ -138,12 +145,15 @@
             </tbody>
             </table>
             </div>
+        </div>
+        <div class="card-footer">
             <a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Cancel and back to the Home Page</a>
             <a type="button" class="btn btn-secondary" href="{% url 'data_manager_pages' page=page|add:"-1" typeform_id=typeform_id %}">Cancel and back to the previous page</a>
             <button type="submit" class="btn btn-primary">Save and Continue</button>
-
-        </form>
-
+        </div>
+    </div>
+</form>
+<br>
 
 
 {% endblock %}
