@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from django import template
 from django.http import QueryDict
 
@@ -13,15 +15,21 @@ def sorted_fields(dictionary, person):
     Returns:
         dict - The sorted dictionary.
     """
-    field_types = {
+
+    capitan_keys = {
         "customer_profile_questions": "customer_data_field_id",
         "medical_information_questions": "medical_information_data_field_id",
         "emergency_contact_information_questions": "emergency_contact_data_field_id",
         "linked_customer_related_questions": "linked_customer_relation_choices_id",
     }
 
-    persons_questions = {"person_1": {}, "person_2": {}, "person_3": {}, "person_4": {}}
-    linked_data = {
+    persons_collected_data = {
+        "person_1": {},
+        "person_2": {},
+        "person_3": {},
+        "person_4": {},
+    }
+    capitan_key_data_fields = {
         "customer_profile_questions": dictionary.get("customer_data_fields", {}),
         "medical_information_questions": dictionary.get("medical_information", {}),
         "emergency_contact_information_questions": dictionary.get(
@@ -32,39 +40,126 @@ def sorted_fields(dictionary, person):
         ),
     }
 
-    for field in dictionary.get("fields", {}).values():
-        customer_id = field.get("assigned_customer_id", "")
+    for typeform_field in dictionary.get("fields", {}).values():
+        customer_id = typeform_field.get("assigned_customer_id", "")
         if customer_id == "":
             continue
 
-        if persons_questions.get(customer_id) is None and customer_id != "":
-            persons_questions[customer_id] = {}
-        if persons_questions[customer_id].get("pdf") is None:
-            persons_questions[customer_id]["pdf"] = {}
-        for field_key, field_name in field_types.items():
-            if field.get(field_name, "") == "":
+        if persons_collected_data.get(customer_id) is None:
+            persons_collected_data[customer_id] = {}
+        if persons_collected_data[customer_id].get("pdf") is None:
+            persons_collected_data[customer_id]["pdf"] = {}
+        if persons_collected_data[customer_id].get("choices_questions") is None:
+            persons_collected_data[customer_id]["choices_questions"] = []
+
+        if "choice" in typeform_field.get("field_type"):
+            choices_question_label = (
+                dictionary.get("fields", {})
+                .get(typeform_field.get("choices_question_id"), {})
+                .get("field_title", "")
+            )
+            if (
+                choices_question_label
+                not in persons_collected_data[customer_id]["choices_questions"]
+            ):
+                persons_collected_data[customer_id]["choices_questions"].append(
+                    choices_question_label
+                )
+
+        for capitan_key, json_key in capitan_keys.items():
+            if typeform_field.get(json_key) is None:
                 continue
 
-            if persons_questions[customer_id].get(field_key) is None:
-                persons_questions[customer_id][field_key] = {}
+            if persons_collected_data[customer_id].get(capitan_key) is None:
+                persons_collected_data[customer_id][capitan_key] = {}
 
-            field_id = field.get(field_name, "")
-            typeform_question = "unassigned"
+            field_id = typeform_field.get(json_key, "")
+            typeform_question = ""
 
-            for data in linked_data[field_key]:
+            for data in capitan_key_data_fields[capitan_key]:
                 if str(data.get("id")) == str(field_id):
                     typeform_question = data.get("label")
                     break
 
-            persons_questions[customer_id][field_key][typeform_question] = {
-                "field_type": field.get("field_type", ""),
-                "linked_question": field.get("field_title"),
+            if typeform_question == "":
+                continue
+
+            persons_collected_data[customer_id][capitan_key][typeform_question] = {
+                "field_type": typeform_field.get("field_type", ""),
+                "linked_question": typeform_field.get("field_title"),
             }
-            persons_questions[customer_id]["pdf"][typeform_question] = {
-                "field_type": field.get("field_type", ""),
-                "linked_question": field.get("field_title"),
+
+            if "choice" in typeform_field.get("field_type", ""):
+                continue
+
+            persons_collected_data[customer_id]["pdf"][typeform_question] = {
+                "field_type": typeform_field.get("field_type", ""),
+                "linked_question": typeform_field.get("field_title"),
             }
-    return persons_questions[person].items()
+
+    return persons_collected_data[person].items()
+
+
+@register.filter
+def get_pdf_questions(dictionary):
+    """
+    Function will return the questions that have been selected to be saved to the PDF.
+    Args:
+        dictionary: dict - The dictionary to sort.
+    Returns:
+        dict - The questions that have been selected to be saved to the PDF.
+    """
+    date_now = datetime.now()
+    date_plus_1_year = date_now.replace(year=date_now.year + 1)
+    pdf_fields = {}
+    pdf_fields["date_completed"] = {
+        "field_title": "Date Completed",
+        "field_type": date_now.strftime("%c"),
+        "person": "",
+        "choices": [],
+    }
+
+    pdf_fields["form_expires"] = {
+        "field_title": "Form Expires",
+        "field_type": date_plus_1_year.strftime("%c"),
+        "person": "",
+        "choices": [],
+    }
+    pdf_fields["participant_can_check_in"] = {
+        "field_title": "Participant Can Check In",
+        "field_type": "Yes No",
+        "person": "",
+        "choices": [],
+    }
+    for field_key, field_information in dictionary.get("fields", {}).items():
+        if field_information.get("save_to_pdf") is False:
+            continue
+        field_type = field_information.get("field_type")
+        field_title = field_information.get("field_title")
+        if "choice" in field_type:
+            field_key = field_information.get("choices_question_id")
+            field_title = (
+                dictionary.get("fields", {}).get(field_key, {}).get("field_title")
+            )
+        person = field_information.get("assigned_customer_id", "")
+        persons_label = dictionary.get("persons", {}).get(person, {}).get("label")
+        if persons_label is not None:
+            person = f"{persons_label} ({person.replace('_', ' ')}): "
+        else:
+            person = "Unassigned: "
+        if pdf_fields.get(field_key) is None:
+            pdf_fields[field_key] = {
+                "field_title": field_title,
+                "field_type": field_type.replace("_", " ").title(),
+                "person": person,
+                "choices": [],
+            }
+        if "choice" in field_type:
+            pdf_fields[field_key]["choices"].append(
+                field_information.get("field_title", "")
+            )
+
+    return pdf_fields.items()
 
 
 @register.filter
@@ -105,6 +200,8 @@ def get_name_from_list_with_id(dictionary, key):
     Returns:
         str - The name of the object with the matching id.
     """
+    print(key)
+    print(dictionary)
     for item in dictionary:
         if item.get("id", {}) == key:
             return item.get("name", "")

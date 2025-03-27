@@ -10,7 +10,7 @@ from endpoints.aws_api import logging
 from endpoints.django_tools import get_fields_dict
 
 
-@login_required
+# @login_required
 def ingest_page(request):
     """
     If a GET request the function renders the holding page
@@ -71,7 +71,7 @@ def process_new_form(definition_id, data):
         "fields": {},
     }
 
-    typeform_dict = churn_fields(typeform_dict, hidden_fields, fields)
+    typeform_dict = attach_fields_from_new_form(typeform_dict, hidden_fields, fields)
     typeform_dict = attach_dictionaries(typeform_dict)
 
     # with open(f"typeform_forms/{definition_id}.json", "w", encoding="utf-8") as file:
@@ -93,7 +93,7 @@ def attach_dictionaries(typeform_dict):
     typeform_dict["emergency_contact_fields"] = {}
     typeform_dict["tags"] = {}
     typeform_dict["proficiencies"] = {}
-    typeform_dict["persons"] = churn_persons()
+    typeform_dict["persons"] = attach_persons_data_fields()
     typeform_dict = attach_customer_data_fields(typeform_dict)
     return typeform_dict
 
@@ -140,7 +140,7 @@ def attach_customer_data_fields(typeform_dict):
     return typeform_dict
 
 
-def churn_persons():
+def attach_persons_data_fields():
     """
     Function creates a dictionary of the default 4 persons, ready for data to be added, once the website form has been completed.
     Args:
@@ -168,7 +168,7 @@ def churn_persons():
     return persons
 
 
-def churn_fields(typeform_dict, hidden_fields, fields):
+def attach_fields_from_new_form(typeform_dict, hidden_fields, fields):
     """
     Function iterates through the fields and hidden fields, and adds them to the typeform_dict, adding in a set of default fields ready for the website form to be completed.
     Args:
@@ -178,36 +178,24 @@ def churn_fields(typeform_dict, hidden_fields, fields):
     """
     for field in fields:
         field_id = field.get("id", "")
-        field_title = field.get("title", "")
-        field_type = field.get("type", "")
-
         standard_fields = get_fields_dict()
-        standard_fields["field_id"] = standard_fields["choice_id"] = field_id
-        standard_fields["field_title"] = field_title
-        standard_fields["field_type"] = field_type
-
+        standard_fields["field_title"] = field.get("title", "")
+        standard_fields["field_type"] = field.get("type", "")
         typeform_dict["fields"][field_id] = standard_fields
 
-        if field_type == "multiple_choice":
-            choices = field.get("choices")
-            for choice in choices:
-                standard_fields = get_fields_dict()
-                standard_fields["field_id"] = field_id
-                standard_fields["choice_id"] = choice.get("id")
-                standard_fields["field_title"] = choice.get("label")
-                standard_fields["field_type"] = "choice"
-                typeform_dict["fields"][choice.get("id")] = standard_fields
+        for choice in field.get("choices", []):
+            standard_fields = get_fields_dict()
+            standard_fields["choices_question_id"] = field_id
+            standard_fields["field_title"] = choice.get("label")
+            standard_fields["field_type"] = "choice"
+            typeform_dict["fields"][choice.get("id")] = standard_fields
 
-    position = 0
     for field in hidden_fields:
-        field_id = f"hidden_field_{position}_{field}"
-        position += 1
-        field_title = f"Hidden Field: {field.replace('_', ' ')}"
-        standard_fields = get_fields_dict()
-        standard_fields["field_id"] = standard_fields["choice_id"] = field_id
-        standard_fields["field_title"] = field_title
-        standard_fields["field_type"] = "text"
 
+        field_id = f"hidden-field-{field.replace('_', '-')}"
+        standard_fields = get_fields_dict()
+        standard_fields["field_title"] = f"Hidden Field: {field.replace('_', ' ')}"
+        standard_fields["field_type"] = "text"
         typeform_dict["fields"][field_id] = standard_fields
 
     return typeform_dict

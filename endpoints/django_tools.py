@@ -66,7 +66,7 @@ def get_fields_dict():
         "linked_customer_relation_choices_id": "",
         "field_title": "",
         "field_type": "",
-        "field_id": "",
-        "choice_id": "",
+        "choices_question_id": "",
+        "save_to_pdf": False,
         "push_me": False,
     }

@@ -20,36 +20,47 @@ def process_page_2(post_request, typeform_data):
 
     sorted_data = {}
     for key, value in post_request.items():
-        choice_id = "_".join(key.split("_")[0:1])
+        question_id = "_".join(key.split("_")[0:1])
         typeform_fields = "_".join(key.split("_")[1:])
         if value not in ["", "Unassigned"]:
-            if choice_id not in sorted_data:
-                sorted_data[choice_id] = {}
-            sorted_data[choice_id][typeform_fields] = value
+            if question_id not in sorted_data:
+                sorted_data[question_id] = {}
+            sorted_data[question_id][typeform_fields] = value
 
-    for field_id, assigned_key_values in sorted_data.items():
+    for question_id, assigned_key_values in sorted_data.items():
+        data_id = ""
         if (
             assigned_key_values.get("assigned_customer_id") is None
-            or assigned_key_values.get("data_fields_to_update") is None
+            and assigned_key_values.get("capitan_field_to_update", None) is None
+            and assigned_key_values.get("save_to_pdf") is None
         ):
-            sorted_data[field_id]["push_me"] = False
-
+            sorted_data[question_id]["push_me"] = False
         else:
-            sorted_data[field_id]["push_me"] = True
+            sorted_data[question_id]["push_me"] = True
+
+        try:
             data_field, data_id = assigned_key_values.get(
-                "data_fields_to_update"
+                "capitan_field_to_update"
             ).split("id_")
+        except ValueError:
+            continue
+        except AttributeError:
+            continue
+        else:
+            if "unassigned" in data_field:
+                continue
+
             data_field = data_field + "id"
-            sorted_data[field_id][data_field] = data_id
+        sorted_data[question_id][data_field] = data_id
 
-    for field_id, typeform_fields in typeform_data["fields"].items():
-
-        the_dict = sorted_data.get(field_id, {})
-
+    for question_id, typeform_fields in typeform_data["fields"].items():
+        the_dict = sorted_data.get(question_id, {})
         field = get_fields_dict()
-        field["field_id"] = field["choice_id"] = field_id
-        field["field_title"] = typeform_data["fields"][field_id].get("field_title")
-        field["field_type"] = typeform_data["fields"][field_id].get("field_type")
+        if "choice" in typeform_fields.get("field_type"):
+            field["choices_question_id"] = typeform_fields.get("choices_question_id")
+
+        field["field_title"] = typeform_fields.get("field_title")
+        field["field_type"] = typeform_fields.get("field_type")
         field["assigned_customer_id"] = the_dict.get("assigned_customer_id", "")
         field["customer_data_field_id"] = the_dict.get("customer_data_field_id", "")
         field["medical_information_data_field_id"] = the_dict.get(
@@ -62,6 +73,10 @@ def process_page_2(post_request, typeform_data):
             "linked_customer_relation_choices_id", ""
         )
         field["push_me"] = the_dict.get("push_me", False)
-        typeform_data["fields"][field_id] = field
+        field["save_to_pdf"] = (
+            True if the_dict.get("save_to_pdf", False) == "on" else False
+        )
+
+        typeform_data["fields"][question_id] = field
 
     return typeform_data

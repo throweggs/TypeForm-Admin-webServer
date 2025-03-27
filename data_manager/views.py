@@ -1,5 +1,6 @@
 import json
 import os
+from datetime import datetime
 
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
@@ -69,11 +70,27 @@ def typeform_key(request):
         return HttpResponseRedirect(reverse("home_page"))
 
 
+def generate_pdf(request, typeform_id, person):
+    """
+    Function will generate a PDF for the person.
+    """
+
+    context = {
+        "context": get_file_context(typeform_id),
+        "typeform_id": typeform_id,
+        "person": person,
+    }
+    return render(request, "data_manager/pdf.html", context=context, status=200)
+
+
 def data_manager_pages(request, typeform_id, page):
     """Will respond to the GET request and return with the correct page, or ingest the POSTED post_request."""
     if request.method == "POST":
-
-        return data_manager_submit(request, page, typeform_id)
+        return data_manager_submit(
+            request,
+            page,
+            typeform_id,
+        )
 
     context = {
         "context": get_file_context(typeform_id),
@@ -85,17 +102,22 @@ def data_manager_pages(request, typeform_id, page):
         return return_data_manager_page(request, context, page)
 
 
-@login_required
+# @login_required
 def return_data_manager_page(request, context, page):
     """
     If logged in will return the correct page of the form.
     """
-    return render(
-        request,
-        f"data_manager/page_{page}.html",
-        context=context,
-        status=200,
-    )
+    try:
+        page = int(page)
+    except ValueError:
+        return HttpResponseBadRequest("Page not found")
+    else:
+        return render(
+            request,
+            f"data_manager/page_{page}.html",
+            context=context,
+            status=200,
+        )
 
 
 def data_manager_submit(request, page, typeform_id):
@@ -122,9 +144,12 @@ def data_manager_submit(request, page, typeform_id):
 
     save_json_to_file(typeform_id, typeform_data)
 
-    return HttpResponseRedirect(
-        reverse("data_manager_pages", args=[typeform_id, page + 1])
-    )
+    if page < 4:
+        return HttpResponseRedirect(
+            reverse("data_manager_pages", args=[typeform_id, page + 1])
+        )
+    else:
+        return HttpResponseRedirect(reverse("home_page"))
 
 
 def get_file_context(typeform_id):

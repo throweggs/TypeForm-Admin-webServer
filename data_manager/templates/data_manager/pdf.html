@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load filter_templates %}
+{%block title %} Data Manager {% endblock %}
+
+
+{% block content %}
+<p class="display-5">{{context.information.form_name }}</p>
+
+<div class="col card">
+    <div class="card-header">
+        <div class="row justify-content-between">
+            <div class="col">
+                <h6 class="title">{{person|remove_characters:"_"}}: {{person|get_person_label:context.persons}}</h6>
+            </div>
+            <div class="col">
+            </div>
+            <div class="col-auto">
+                <h6 class="title">Typeform_id: {{typeform_id}}</h6>
+            </div>
+        </div class="row">
+            
+        
+    </div>
+    <div class="card-body">
+        {% for key, values in context|get_pdf_questions %}
+            <li><b>{{values.person}}</b>{{values.field_title}}</li>
+            <ul>
+                    {% for choice in values.choices %}
+                        <code><li> {{choice}} </li></code>
+                    {% endfor %}
+                    {% if values.field_type != "Choice" %}
+                        <code><li>{{values.field_type}}</li></code>
+                    {% endif %}
+            </ul>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

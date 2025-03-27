@@ -24,37 +24,34 @@
                                 <div class="card-body">
                                     <div class="row">
                                         <div class="col">
-                                            <h6 class="title">Proficiencies to add to person</h6>
+                                            <h5 class="title">Proficiencies to add</h5>
                                             {% for id in person.proficiencies %}
                                                 <li>{{ context.proficiencies.results|get_name_from_list_with_id:id }}</li>
                                             {% endfor %}
                                             <hr>
-                                            <h6 class="title">Tags to add to person</h6>
+                                            <h5 class="title">Tags to add</h5>
                                             {% for id in person.tags %}
                                                 <li>{{ context.tags.results|get_name_from_list_with_id:id }}</li>
                                             {% endfor %}
                                             <hr>
-                                            <h6 class="title">Alert to apply to profile</h6>
+                                            <h5 class="title">Alert to apply</h5>
                                             {% if person.alert.text != "" %}
                                                 <li>Alert Text: "<code>{{ person.alert.text }}</code>"</li>
                                                 <li>Prevented from checking in: <code>{{ person.alert.prevent_check_in }}</code></li>
                                             {% else %}
                                                 <li>No Alert</li>
                                             {% endif %}
-                                        </div>
-                                        <div class="col">
-                                            <h6 class="title">Acknowledgement of Risk</h6>
+                                            <hr>
+                                            <h5 class="title">Acknowledgement of Risk</h5>
                                             <li>This form will create an AoR for the participant: <code>{{person.ack_of_risk.counts_as_aor}}</code></li>
                                             <li>This participant will be allow to check-in while this form is active: <code>{{person.ack_of_risk.allowed_to_check_in}}</code></li>
                                             <li>This AoR will be active for: Years: <code>{{person.ack_of_risk.years}}</code>, Days: <code>{{person.ack_of_risk.days}}</code>.</li>
                                         </div>
-                                    </div>
-                                <hr>
-                                <hr>
-                                <div class="row">
                                     <div class="col">
                                         {% for question_key, question_values in context|sorted_fields:key %}
-                                            {% if "pdf" not in question_key %}
+                                            {% if "pdf" in question_key or "choices_questions" in question_key %}
+                                                {% comment %} DO NOTHING {% endcomment %}
+                                            {% else %}
                                                 <h5>{{question_key|remove_characters:"_"}}</h5>
                                                 {% for question, value in question_values.items %}
                                                     <li><b>{{question|remove_characters:"_"}}</b>: Typeform Question: ({{value.field_type}}) {{value.linked_question}}</li>
@@ -63,30 +60,36 @@
                                             {% endif %}
                                         {% endfor %}
                                     </div>
-                                    <div class="col">
-                                        {% for question_key, question_values in context|sorted_fields:key %}
-                                            {% if "pdf" in question_key %}
-                                                <h5>Questions to be saved to PDF</h5>
-                                                {% for question, value in question_values.items %}
-                                                    <li>Typeform Question: ({{value.field_type}}) {{value.linked_question}}</li>
-                                                {% endfor %}
-                                                <br>
-                                            {% endif %}
-                                        {% endfor %}
-                                    </div>
                                 </div>
 
                             </div>
+                        </div>
                             <br>
                             {% endif %}
-
                         {% endfor %}
+                    <div class="col card">
+                        <div class="card-header">
+                            <h5>PDF Example (outputs may differ per person and form)</h5>
+                        </div>
+                        <div class="card-body">
+                            {% for key, values in context|get_pdf_questions %}
+                                <li><b>{{values.person}}</b>{{values.field_title}}</li>
+                                <ul>
+                                        {% for choice in values.choices %}
+                                            <code><li> {{choice}} </li></code>
+                                        {% endfor %}
+                                        {% if values.field_type != "Choice" %}
+                                            <code><li>{{values.field_type}}</li></code>
+                                        {% endif %}
+                                </ul>
+                            {% endfor %}
+                        </div>
 
                     </div>
                     <div class="card-footer">
                         <a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Cancel and back to the Home Page</a>
                         <a type="button" class="btn btn-secondary" href="{% url 'data_manager_pages' page=page|add:"-1" typeform_id=typeform_id %}">Cancel and back to the previous page</a>
-                        <button type="submit" class="btn btn-primary">Save and Preview Summary</button>
+                        <button type="submit" class="btn btn-primary">Save and Go Home</button>
                     </div>
                 </div>
             </div>

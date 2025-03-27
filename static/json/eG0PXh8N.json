@@ -2,7 +2,7 @@
     "information": {
         "form_name": "The Big fat test quiz",
         "typeform_id": "eG0PXh8N",
-        "last_updated": "2025-03-24T17:49:54Z"
+        "last_updated": "2025-03-27T16:28:49Z"
     },
     "fields": {
         "4cBQly9U6uKX": {
@@ -14,32 +14,35 @@
             "field_title": "Hi {{hidden:first_name}} , Welcome to the Project ",
             "field_type": "multiple_choice",
             "field_id": "4cBQly9U6uKX",
-            "choice_id": "4cBQly9U6uKX",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "SCxDZNHzqRPs": {
             "assigned_customer_id": "person_2",
             "customer_data_field_id": "",
-            "medical_information_data_field_id": "1",
+            "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
-            "linked_customer_relation_choices_id": "",
+            "linked_customer_relation_choices_id": "SPO",
             "field_title": "Lets do it",
             "field_type": "choice",
             "field_id": "SCxDZNHzqRPs",
-            "choice_id": "SCxDZNHzqRPs",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": true
         },
         "Ltzq55lbJYKb": {
-            "assigned_customer_id": "",
+            "assigned_customer_id": "person_2",
             "customer_data_field_id": "",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
-            "linked_customer_relation_choices_id": "",
+            "linked_customer_relation_choices_id": "SRT",
             "field_title": "I chose the wrong thing",
             "field_type": "choice",
             "field_id": "Ltzq55lbJYKb",
-            "choice_id": "Ltzq55lbJYKb",
-            "push_me": false
+            "choice_id": "",
+            "save_to_pdf": false,
+            "push_me": true
         },
         "biohYAYCgYkw": {
             "assigned_customer_id": "",
@@ -50,7 +53,8 @@
             "field_title": "This form is to support the learning of competent supervision, however booking onto an Intro To Bouldering 14+ course will give a more detailed and practical explanation of the sport and safety in climbing centre",
             "field_type": "multiple_choice",
             "field_id": "biohYAYCgYkw",
-            "choice_id": "biohYAYCgYkw",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "iHU8GxL2zf7r": {
@@ -58,11 +62,12 @@
             "customer_data_field_id": "",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
-            "linked_customer_relation_choices_id": "SPO",
+            "linked_customer_relation_choices_id": "PRE",
             "field_title": "Yes",
             "field_type": "choice",
             "field_id": "iHU8GxL2zf7r",
-            "choice_id": "iHU8GxL2zf7r",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": true
         },
         "UsbQchNCkiMs": {
@@ -70,11 +75,12 @@
             "customer_data_field_id": "",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
-            "linked_customer_relation_choices_id": "SRT",
+            "linked_customer_relation_choices_id": "CHI",
             "field_title": "No",
             "field_type": "choice",
             "field_id": "UsbQchNCkiMs",
-            "choice_id": "UsbQchNCkiMs",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": true
         },
         "bT44ArtZHSvO": {
@@ -86,32 +92,35 @@
             "field_title": "Are you over 18?",
             "field_type": "multiple_choice",
             "field_id": "bT44ArtZHSvO",
-            "choice_id": "bT44ArtZHSvO",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "B9GSThFUB32D": {
-            "assigned_customer_id": "person_1",
+            "assigned_customer_id": "",
             "customer_data_field_id": "",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
-            "linked_customer_relation_choices_id": "PRE",
+            "linked_customer_relation_choices_id": "",
             "field_title": "Yes",
             "field_type": "choice",
             "field_id": "B9GSThFUB32D",
             "choice_id": "B9GSThFUB32D",
-            "push_me": true
+            "save_to_pdf": false,
+            "push_me": false
         },
         "ixnqxptgmAkx": {
-            "assigned_customer_id": "person_1",
+            "assigned_customer_id": "",
             "customer_data_field_id": "",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
-            "linked_customer_relation_choices_id": "CHI",
+            "linked_customer_relation_choices_id": "",
             "field_title": "No",
             "field_type": "choice",
             "field_id": "ixnqxptgmAkx",
             "choice_id": "ixnqxptgmAkx",
-            "push_me": true
+            "save_to_pdf": false,
+            "push_me": false
         },
         "wiWHW3kKjCWY": {
             "assigned_customer_id": "person_1",
@@ -122,11 +131,12 @@
             "field_title": "First name",
             "field_type": "short_text",
             "field_id": "wiWHW3kKjCWY",
-            "choice_id": "wiWHW3kKjCWY",
+            "choice_id": "",
+            "save_to_pdf": true,
             "push_me": true
         },
         "FywyNSuwaDom": {
-            "assigned_customer_id": "person_2",
+            "assigned_customer_id": "person_1",
             "customer_data_field_id": "3",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
@@ -134,20 +144,22 @@
             "field_title": "Last name",
             "field_type": "short_text",
             "field_id": "FywyNSuwaDom",
-            "choice_id": "FywyNSuwaDom",
+            "choice_id": "",
+            "save_to_pdf": true,
             "push_me": true
         },
         "HDB8x4OmZAk3": {
-            "assigned_customer_id": "",
-            "customer_data_field_id": "",
+            "assigned_customer_id": "person_1",
+            "customer_data_field_id": "1",
             "medical_information_data_field_id": "",
             "emergency_contact_data_field_id": "",
             "linked_customer_relation_choices_id": "",
             "field_title": "Email",
             "field_type": "email",
             "field_id": "HDB8x4OmZAk3",
-            "choice_id": "HDB8x4OmZAk3",
-            "push_me": false
+            "choice_id": "",
+            "save_to_pdf": true,
+            "push_me": true
         },
         "FL1WkeZo49fw": {
             "assigned_customer_id": "person_1",
@@ -158,7 +170,8 @@
             "field_title": "Supervising Adult Date of Birth",
             "field_type": "date",
             "field_id": "FL1WkeZo49fw",
-            "choice_id": "FL1WkeZo49fw",
+            "choice_id": "",
+            "save_to_pdf": true,
             "push_me": true
         },
         "zqnUo3ZGa89X": {
@@ -170,7 +183,8 @@
             "field_title": "Terms and Conditions for use of The Project Climbing Centre...This question is required.",
             "field_type": "multiple_choice",
             "field_id": "zqnUo3ZGa89X",
-            "choice_id": "zqnUo3ZGa89X",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "obaPDYFoxmDy": {
@@ -183,6 +197,7 @@
             "field_type": "choice",
             "field_id": "obaPDYFoxmDy",
             "choice_id": "obaPDYFoxmDy",
+            "save_to_pdf": false,
             "push_me": false
         },
         "sBJ5VLVaN0iY": {
@@ -195,6 +210,7 @@
             "field_type": "choice",
             "field_id": "sBJ5VLVaN0iY",
             "choice_id": "sBJ5VLVaN0iY",
+            "save_to_pdf": false,
             "push_me": false
         },
         "owSSh7gLnn2W": {
@@ -206,7 +222,8 @@
             "field_title": "Terms and Conditions for use of The Project Climbing Centre...",
             "field_type": "multiple_choice",
             "field_id": "owSSh7gLnn2W",
-            "choice_id": "owSSh7gLnn2W",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "sGASMILNVLN4": {
@@ -219,6 +236,7 @@
             "field_type": "choice",
             "field_id": "sGASMILNVLN4",
             "choice_id": "sGASMILNVLN4",
+            "save_to_pdf": false,
             "push_me": false
         },
         "R1VJgyxoY0pO": {
@@ -231,6 +249,7 @@
             "field_type": "choice",
             "field_id": "R1VJgyxoY0pO",
             "choice_id": "R1VJgyxoY0pO",
+            "save_to_pdf": false,
             "push_me": false
         },
         "oj0x8PIWmqxk": {
@@ -242,7 +261,8 @@
             "field_title": "Terms and Conditions for use of The Project Climbing Centre...",
             "field_type": "multiple_choice",
             "field_id": "oj0x8PIWmqxk",
-            "choice_id": "oj0x8PIWmqxk",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "duJpoD06qnEy": {
@@ -255,6 +275,7 @@
             "field_type": "choice",
             "field_id": "duJpoD06qnEy",
             "choice_id": "duJpoD06qnEy",
+            "save_to_pdf": false,
             "push_me": false
         },
         "SL1aEFo7klOM": {
@@ -267,6 +288,7 @@
             "field_type": "choice",
             "field_id": "SL1aEFo7klOM",
             "choice_id": "SL1aEFo7klOM",
+            "save_to_pdf": false,
             "push_me": false
         },
         "ydoXaBsrYiS7": {
@@ -278,7 +300,8 @@
             "field_title": "Supervising Under 18's...",
             "field_type": "multiple_choice",
             "field_id": "ydoXaBsrYiS7",
-            "choice_id": "ydoXaBsrYiS7",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "z0KgzZWzIqLG": {
@@ -291,6 +314,7 @@
             "field_type": "choice",
             "field_id": "z0KgzZWzIqLG",
             "choice_id": "z0KgzZWzIqLG",
+            "save_to_pdf": false,
             "push_me": false
         },
         "VEyK9GZmk8kt": {
@@ -303,6 +327,7 @@
             "field_type": "choice",
             "field_id": "VEyK9GZmk8kt",
             "choice_id": "VEyK9GZmk8kt",
+            "save_to_pdf": false,
             "push_me": false
         },
         "NQU912t3r8cB": {
@@ -314,7 +339,8 @@
             "field_title": "Supervising Under 18 Year Old Climbers...",
             "field_type": "multiple_choice",
             "field_id": "NQU912t3r8cB",
-            "choice_id": "NQU912t3r8cB",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "g0FfLfrMzq1Z": {
@@ -327,6 +353,7 @@
             "field_type": "choice",
             "field_id": "g0FfLfrMzq1Z",
             "choice_id": "g0FfLfrMzq1Z",
+            "save_to_pdf": false,
             "push_me": false
         },
         "fiaIOGf2K2qt": {
@@ -338,7 +365,8 @@
             "field_title": "Time for the Quiz",
             "field_type": "multiple_choice",
             "field_id": "fiaIOGf2K2qt",
-            "choice_id": "fiaIOGf2K2qt",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "qnOR2jxEMFk9": {
@@ -351,6 +379,7 @@
             "field_type": "choice",
             "field_id": "qnOR2jxEMFk9",
             "choice_id": "qnOR2jxEMFk9",
+            "save_to_pdf": false,
             "push_me": false
         },
         "4we9LVEI3oS2": {
@@ -362,7 +391,8 @@
             "field_title": "Personal Belongings in the Climbing Centre This question is required.\\*",
             "field_type": "multiple_choice",
             "field_id": "4we9LVEI3oS2",
-            "choice_id": "4we9LVEI3oS2",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "av5RaI8oaSug": {
@@ -375,6 +405,7 @@
             "field_type": "choice",
             "field_id": "av5RaI8oaSug",
             "choice_id": "av5RaI8oaSug",
+            "save_to_pdf": false,
             "push_me": false
         },
         "LpHLqjSWYofk": {
@@ -386,7 +417,8 @@
             "field_title": "Select the areas best to keep personal items unrelated to climbing?",
             "field_type": "multiple_choice",
             "field_id": "LpHLqjSWYofk",
-            "choice_id": "LpHLqjSWYofk",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "xwQ2089eihUG": {
@@ -399,6 +431,7 @@
             "field_type": "choice",
             "field_id": "xwQ2089eihUG",
             "choice_id": "xwQ2089eihUG",
+            "save_to_pdf": false,
             "push_me": false
         },
         "NZujyjBsb577": {
@@ -411,6 +444,7 @@
             "field_type": "choice",
             "field_id": "NZujyjBsb577",
             "choice_id": "NZujyjBsb577",
+            "save_to_pdf": false,
             "push_me": false
         },
         "xLUGMEQoyO0u": {
@@ -423,6 +457,7 @@
             "field_type": "choice",
             "field_id": "xLUGMEQoyO0u",
             "choice_id": "xLUGMEQoyO0u",
+            "save_to_pdf": false,
             "push_me": false
         },
         "5uhPggOz8AQ5": {
@@ -435,6 +470,7 @@
             "field_type": "choice",
             "field_id": "5uhPggOz8AQ5",
             "choice_id": "5uhPggOz8AQ5",
+            "save_to_pdf": false,
             "push_me": false
         },
         "0EnxGEyMRVYo": {
@@ -446,7 +482,8 @@
             "field_title": "Oops, that's not correct!\nWhat to do with your stuff\u2026This question is required.\\*",
             "field_type": "multiple_choice",
             "field_id": "0EnxGEyMRVYo",
-            "choice_id": "0EnxGEyMRVYo",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "i1RjxgAQLXjJ": {
@@ -459,6 +496,7 @@
             "field_type": "choice",
             "field_id": "i1RjxgAQLXjJ",
             "choice_id": "i1RjxgAQLXjJ",
+            "save_to_pdf": false,
             "push_me": false
         },
         "DryuCsFo4eyf": {
@@ -470,7 +508,8 @@
             "field_title": "Are water bottles and food permitted on the mats? ",
             "field_type": "yes_no",
             "field_id": "DryuCsFo4eyf",
-            "choice_id": "DryuCsFo4eyf",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "sqdwlucp4Jpx": {
@@ -482,7 +521,8 @@
             "field_title": "Oops, that's not correct!\nFood and Drink... This question is required.\\*",
             "field_type": "multiple_choice",
             "field_id": "sqdwlucp4Jpx",
-            "choice_id": "sqdwlucp4Jpx",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "flKBaCaCT7ZS": {
@@ -495,6 +535,7 @@
             "field_type": "choice",
             "field_id": "flKBaCaCT7ZS",
             "choice_id": "flKBaCaCT7ZS",
+            "save_to_pdf": false,
             "push_me": false
         },
         "eMo8vJhfaacC": {
@@ -506,7 +547,8 @@
             "field_title": "Understanding of Risk in the Climbing Centre \\*.",
             "field_type": "multiple_choice",
             "field_id": "eMo8vJhfaacC",
-            "choice_id": "eMo8vJhfaacC",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "UiiM5y7yB44k": {
@@ -519,6 +561,7 @@
             "field_type": "choice",
             "field_id": "UiiM5y7yB44k",
             "choice_id": "UiiM5y7yB44k",
+            "save_to_pdf": false,
             "push_me": false
         },
         "ESPPjuRZPFNw": {
@@ -531,6 +574,7 @@
             "field_type": "choice",
             "field_id": "ESPPjuRZPFNw",
             "choice_id": "ESPPjuRZPFNw",
+            "save_to_pdf": false,
             "push_me": false
         },
         "FYY3tfxskDKe": {
@@ -542,7 +586,8 @@
             "field_title": "Before Climbing and Completing Warm-ups ",
             "field_type": "multiple_choice",
             "field_id": "FYY3tfxskDKe",
-            "choice_id": "FYY3tfxskDKe",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "8AgV4ESC7z7j": {
@@ -555,6 +600,7 @@
             "field_type": "choice",
             "field_id": "8AgV4ESC7z7j",
             "choice_id": "8AgV4ESC7z7j",
+            "save_to_pdf": false,
             "push_me": false
         },
         "QYE4tRSsWM8T": {
@@ -566,7 +612,60 @@
             "field_title": "Choose the personal items that should be removed before climbingThis question is required.",
             "field_type": "picture_choice",
             "field_id": "QYE4tRSsWM8T",
-            "choice_id": "QYE4tRSsWM8T",
+            "choice_id": "",
+            "save_to_pdf": false,
+            "push_me": false
+        },
+        "ek1NJW3Vjdzu": {
+            "assigned_customer_id": "",
+            "customer_data_field_id": "",
+            "medical_information_data_field_id": "",
+            "emergency_contact_data_field_id": "",
+            "linked_customer_relation_choices_id": "",
+            "field_title": "Footwear",
+            "field_type": "choice",
+            "field_id": "ek1NJW3Vjdzu",
+            "choice_id": "ek1NJW3Vjdzu",
+            "save_to_pdf": false,
+            "push_me": false
+        },
+        "ZronQ4ARVjIi": {
+            "assigned_customer_id": "",
+            "customer_data_field_id": "",
+            "medical_information_data_field_id": "",
+            "emergency_contact_data_field_id": "",
+            "linked_customer_relation_choices_id": "",
+            "field_title": "hats",
+            "field_type": "choice",
+            "field_id": "ZronQ4ARVjIi",
+            "choice_id": "ZronQ4ARVjIi",
+            "save_to_pdf": false,
+            "push_me": false
+        },
+        "JnsNevbAHp08": {
+            "assigned_customer_id": "",
+            "customer_data_field_id": "",
+            "medical_information_data_field_id": "",
+            "emergency_contact_data_field_id": "",
+            "linked_customer_relation_choices_id": "",
+            "field_title": "t-shirt",
+            "field_type": "choice",
+            "field_id": "JnsNevbAHp08",
+            "choice_id": "JnsNevbAHp08",
+            "save_to_pdf": false,
+            "push_me": false
+        },
+        "Mu0rxQPFwYuy": {
+            "assigned_customer_id": "",
+            "customer_data_field_id": "",
+            "medical_information_data_field_id": "",
+            "emergency_contact_data_field_id": "",
+            "linked_customer_relation_choices_id": "",
+            "field_title": "rings",
+            "field_type": "choice",
+            "field_id": "Mu0rxQPFwYuy",
+            "choice_id": "Mu0rxQPFwYuy",
+            "save_to_pdf": false,
             "push_me": false
         },
         "BlWCoq8sT3ks": {
@@ -578,7 +677,8 @@
             "field_title": "Oops, that's not correct!\nItems to remove before climbing...",
             "field_type": "multiple_choice",
             "field_id": "BlWCoq8sT3ks",
-            "choice_id": "BlWCoq8sT3ks",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "WkyAH9HIqjjf": {
@@ -591,6 +691,7 @@
             "field_type": "choice",
             "field_id": "WkyAH9HIqjjf",
             "choice_id": "WkyAH9HIqjjf",
+            "save_to_pdf": false,
             "push_me": false
         },
         "VBKPRFTYiLlr": {
@@ -602,7 +703,60 @@
             "field_title": "Choose the personal items that should be removed before climbing",
             "field_type": "picture_choice",
             "field_id": "VBKPRFTYiLlr",
-            "choice_id": "VBKPRFTYiLlr",
+            "choice_id": "",
+            "save_to_pdf": false,
+            "push_me": false
+        },
+        "e8vGmyl8HfOE": {
+            "assigned_customer_id": "",
+            "customer_data_field_id": "",
+            "medical_information_data_field_id": "",
+            "emergency_contact_data_field_id": "",
+            "linked_customer_relation_choices_id": "",
+            "field_title": "Jumper",
+            "field_type": "choice",
+            "field_id": "e8vGmyl8HfOE",
+            "choice_id": "e8vGmyl8HfOE",
+            "save_to_pdf": false,
+            "push_me": false
+        },
+        "987G7sbASxZ4": {
+            "assigned_customer_id": "",
+            "customer_data_field_id": "",
+            "medical_information_data_field_id": "",
+            "emergency_contact_data_field_id": "",
+            "linked_customer_relation_choices_id": "",
+            "field_title": "long Necklace",
+            "field_type": "choice",
+            "field_id": "987G7sbASxZ4",
+            "choice_id": "987G7sbASxZ4",
+            "save_to_pdf": false,
+            "push_me": false
+        },
+        "d783Rir9swfH": {
+            "assigned_customer_id": "",
+            "customer_data_field_id": "",
+            "medical_information_data_field_id": "",
+            "emergency_contact_data_field_id": "",
+            "linked_customer_relation_choices_id": "",
+            "field_title": "Hat",
+            "field_type": "choice",
+            "field_id": "d783Rir9swfH",
+            "choice_id": "d783Rir9swfH",
+            "save_to_pdf": false,
+            "push_me": false
+        },
+        "ODBA8tmB2kQf": {
+            "assigned_customer_id": "",
+            "customer_data_field_id": "",
+            "medical_information_data_field_id": "",
+            "emergency_contact_data_field_id": "",
+            "linked_customer_relation_choices_id": "",
+            "field_title": "T-shirt",
+            "field_type": "choice",
+            "field_id": "ODBA8tmB2kQf",
+            "choice_id": "ODBA8tmB2kQf",
+            "save_to_pdf": false,
             "push_me": false
         },
         "Pl1IZIYYudaZ": {
@@ -614,7 +768,8 @@
             "field_title": "Oops, that's not correct!\nItems to remove before climbing...",
             "field_type": "multiple_choice",
             "field_id": "Pl1IZIYYudaZ",
-            "choice_id": "Pl1IZIYYudaZ",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "pQsSjuvFw0gP": {
@@ -627,6 +782,7 @@
             "field_type": "choice",
             "field_id": "pQsSjuvFw0gP",
             "choice_id": "pQsSjuvFw0gP",
+            "save_to_pdf": false,
             "push_me": false
         },
         "psoXXXooNvh6": {
@@ -638,7 +794,8 @@
             "field_title": "Is climbing without sufficient and suitable clothing permitted?",
             "field_type": "yes_no",
             "field_id": "psoXXXooNvh6",
-            "choice_id": "psoXXXooNvh6",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "8b1npqWqnYMr": {
@@ -650,7 +807,8 @@
             "field_title": "Oops, that's not correct!\nClothing in the climbing centre...",
             "field_type": "multiple_choice",
             "field_id": "8b1npqWqnYMr",
-            "choice_id": "8b1npqWqnYMr",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "n5o3cRnHrKQO": {
@@ -663,6 +821,7 @@
             "field_type": "choice",
             "field_id": "n5o3cRnHrKQO",
             "choice_id": "n5o3cRnHrKQO",
+            "save_to_pdf": false,
             "push_me": false
         },
         "PEciZdwQRbzo": {
@@ -674,7 +833,8 @@
             "field_title": "Select the ideal order of a warm-up process",
             "field_type": "multiple_choice",
             "field_id": "PEciZdwQRbzo",
-            "choice_id": "PEciZdwQRbzo",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "pDChqIgWKjEs": {
@@ -687,6 +847,7 @@
             "field_type": "choice",
             "field_id": "pDChqIgWKjEs",
             "choice_id": "pDChqIgWKjEs",
+            "save_to_pdf": false,
             "push_me": false
         },
         "xK6TicR3GfR0": {
@@ -699,6 +860,7 @@
             "field_type": "choice",
             "field_id": "xK6TicR3GfR0",
             "choice_id": "xK6TicR3GfR0",
+            "save_to_pdf": false,
             "push_me": false
         },
         "icP9MWtRTPeu": {
@@ -711,6 +873,7 @@
             "field_type": "choice",
             "field_id": "icP9MWtRTPeu",
             "choice_id": "icP9MWtRTPeu",
+            "save_to_pdf": false,
             "push_me": false
         },
         "MbWxEfO6Pva2": {
@@ -723,6 +886,7 @@
             "field_type": "choice",
             "field_id": "MbWxEfO6Pva2",
             "choice_id": "MbWxEfO6Pva2",
+            "save_to_pdf": false,
             "push_me": false
         },
         "C8ejk3vxeXHb": {
@@ -734,7 +898,8 @@
             "field_title": "Oops, that's not correct!\nThe warm-up process",
             "field_type": "multiple_choice",
             "field_id": "C8ejk3vxeXHb",
-            "choice_id": "C8ejk3vxeXHb",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
         "VN6Sucuprotb": {
@@ -747,9 +912,10 @@
             "field_type": "choice",
             "field_id": "VN6Sucuprotb",
             "choice_id": "VN6Sucuprotb",
+            "save_to_pdf": false,
             "push_me": false
         },
-        "hidden_field_0_first_name": {
+        "hidden_field_first_name": {
             "assigned_customer_id": "",
             "customer_data_field_id": "",
             "medical_information_data_field_id": "",
@@ -757,11 +923,12 @@
             "linked_customer_relation_choices_id": "",
             "field_title": "Hidden Field: first name",
             "field_type": "text",
-            "field_id": "hidden_field_0_first_name",
-            "choice_id": "hidden_field_0_first_name",
+            "field_id": "hidden_field_first_name",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         },
-        "hidden_field_1_last_name": {
+        "hidden_field_last_name": {
             "assigned_customer_id": "",
             "customer_data_field_id": "",
             "medical_information_data_field_id": "",
@@ -769,8 +936,9 @@
             "linked_customer_relation_choices_id": "",
             "field_title": "Hidden Field: last name",
             "field_type": "text",
-            "field_id": "hidden_field_1_last_name",
-            "choice_id": "hidden_field_1_last_name",
+            "field_id": "hidden_field_last_name",
+            "choice_id": "",
+            "save_to_pdf": false,
             "push_me": false
         }
     },
@@ -904,47 +1072,41 @@
     "persons": {
         "person_1": {
             "active": true,
-            "label": "climber",
+            "label": "Parent",
             "proficiencies": [
                 280
             ],
-            "tags": [
-                264
-            ],
+            "tags": [],
             "link_profiles": false,
             "alert": {
-                "prevent_check_in": true,
-                "text": "BOB"
+                "prevent_check_in": false,
+                "text": "Kid"
             },
             "ack_of_risk": {
                 "years": 1,
                 "days": 0,
-                "counts_as_aor": false,
+                "counts_as_aor": true,
                 "allowed_to_check_in": true
-            },
-            "linked_profile": false
+            }
         },
         "person_2": {
             "active": true,
-            "label": "novice",
-            "proficiencies": [
-                281
-            ],
+            "label": "Child",
+            "proficiencies": [],
             "tags": [
                 238
             ],
             "link_profiles": false,
             "alert": {
-                "prevent_check_in": false,
-                "text": "BUILDER"
+                "prevent_check_in": true,
+                "text": "Only Supervising"
             },
             "ack_of_risk": {
                 "years": 0,
-                "days": 4,
-                "counts_as_aor": true,
+                "days": 0,
+                "counts_as_aor": false,
                 "allowed_to_check_in": false
-            },
-            "linked_profile": false
+            }
         },
         "person_3": {
             "active": false,
@@ -961,8 +1123,7 @@
                 "days": 0,
                 "counts_as_aor": false,
                 "allowed_to_check_in": false
-            },
-            "linked_profile": false
+            }
         },
         "person_4": {
             "active": false,
@@ -979,8 +1140,7 @@
                 "days": 0,
                 "counts_as_aor": false,
                 "allowed_to_check_in": false
-            },
-            "linked_profile": false
+            }
         }
     },
     "customer_data_fields": [
