@@ -51,7 +51,7 @@ domain_names = aws_api.get_domain_names()
 if isinstance(domain_names, str):
     domain_names = [domain_names]
 for each in domain_names:
-    trusted_address.append(f"https://*{each}")
+    trusted_address.append(f"https://{each}:2013")
 
 
 logging.info(f" Trusted Locations: {trusted_address}")
