@@ -11,7 +11,8 @@
             {% csrf_token %}
                 <div class="col card">
                     <div class="card-header">
-                        <h6>Review the information below to insure all is correct.</h6>
+                        <h4 class="title">Review the information below to insure all is correct.</h4>
+                        <h6 class="subtitle">Any highlighted in <b class="text-danger">Red</b>, are a unlinked but required field. Capitan will be updated with the sub-selection of information if the typeform question is not assigned to a Capitan field.</h6>
                     </div>
                     <div class="card-body">
                         {% for key, person in context.persons.items %}
@@ -54,7 +55,11 @@
                                             {% else %}
                                                 <h5>{{question_key|remove_characters:"_"}}</h5>
                                                 {% for question, value in question_values.items %}
-                                                    <li><b>{{question|remove_characters:"_"}}</b>: Typeform Question: ({{value.field_type}}) {{value.linked_question}}</li>
+                                                    {% if "Mandatory" in value.linked_question %}
+                                                        <li class="text-danger"><b>{{question|remove_characters:"_"}}</b>({{value.field_type}}) {{value.linked_question}} - Field not linked to Typeform Question. </li>
+                                                    {% else %}
+                                                        <li><b>{{question|remove_characters:"_"}}</b>({{value.field_type}}) {{value.linked_question}}</li>
+                                                    {% endif %}
                                                 {% endfor %}
                                                 <br>
                                             {% endif %}

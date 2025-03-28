@@ -1,4 +1,4 @@
-from endpoints.django_tools import get_fields_dict
+from endpoints.file_tools import get_fields_dict
 
 
 def process_page_3(post_request, typeform_data):

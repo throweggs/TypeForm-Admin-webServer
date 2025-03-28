@@ -1,3 +1,6 @@
+"""
+This module manages the AWS services."""
+
 import json
 import logging
 import os
@@ -51,31 +54,34 @@ class AwsApiService:
         """
         Setup the AWS Secrets Manager client.
         """
+        logging.info("Starting Secrets Manager client")
         try:
             secrets_manager_client = self.session.client(
                 service_name="secretsmanager",
                 region_name=self.region_name,
+                endpoint_url="https://secretsmanager.eu-west-2.amazonaws.com",
             )
         except ClientError as e:
             raise e
         except NoCredentialsError as e:
             raise e
+        except Exception as e:
+            logging.error("Error starting Secrets Manager client")
+            raise e
         else:
-            logging.info("---Secrets Manager client started")
+            logging.info("Secrets Manager client started")
             return secrets_manager_client
 
     def get_secrets(self, secret_key):
         """
         Get the secret from AWS Secrets Manager.
         """
-
+        logging.info("Getting secrets")
         try:
             get_secret_value_response = self.secrets_manager_client.get_secret_value(
                 SecretId=self.secret_name
             )
         except ClientError as e:
-            # For a list of exceptions thrown, see
-            # https://docs.aws.amazon.com/secretsmanager/latest/apireference/API_GetSecretValue.html
             logging.error("Error getting secret value")
             logging.error(e)
             if secret_key == "":
@@ -111,6 +117,7 @@ class AwsApiService:
         """
         Update the secret in AWS Secrets Manager.
         """
+        logging.info(f"Updating secrets")
         secrets = self.get_secrets("")
         if secrets == {}:
             return False
@@ -129,11 +136,18 @@ class AwsApiService:
         """
         Create a client for S3.
         """
+        logging.info("Starting S3 client")
         try:
-            s3 = self.session.client("s3")
+            s3 = self.session.client(
+                service_name="s3",
+                region_name=self.region_name,
+            )
         except ClientError as e:
             raise e
         except NoCredentialsError as e:
+            raise e
+        except Exception as e:
+            logging.error("Error starting S3 client")
             raise e
         else:
             logging.info("S3 client created")
@@ -173,7 +187,7 @@ class AwsApiService:
         """
         Upload a file to S3.
         """
-        logging.info(f"Uploading {file_name} to '{self.bucket_names[bucket_type]}'")
+        logging.info("Uploading %s to '%s'", file_name, self.bucket_names[bucket_type])
         location = os.path.join("static", bucket_type, file_name)
         try:
             response = self.s3_client.upload_file(
@@ -198,7 +212,7 @@ class AwsApiService:
         """
         Download a file from S3.
         """
-        logging.info(f"   Downloading '{file_name}'")
+        logging.info("Downloading '%s' to '%s'", file_name, local_location)
         try:
             response = self.s3_client.download_file(
                 bucket_name, file_name, local_location
@@ -219,19 +233,19 @@ class AwsApiService:
         """
         Download all various files at launch.
         """
-
+        logging.info("Downloading all files at launch")
         for bucket_type, bucket_name in self.bucket_names.items():
             folder_name = os.path.join("static", bucket_type)
             logging.info(folder_name)
             if not os.path.exists(folder_name):
-                logging.info(f"Creating local folder '{folder_name}'")
+                logging.info("Creating local folder '%s'", folder_name)
                 os.makedirs(folder_name)
 
             bucket_items = self.get_bucket_items(bucket_type)
             if bucket_items is False:
-                logging.info(f"Bucket '{bucket_name}' does not exist")
+                logging.info("Bucket '%s' does not exist", bucket_name)
                 return False
-            logging.info(f"Downloading all files from '{bucket_name}'")
+            logging.info("Downloading all files from '%s'", bucket_name)
             for item in bucket_items["Contents"]:
                 file_name = item["Key"]
                 if file_name.endswith(bucket_type):
@@ -330,7 +344,7 @@ class AwsApiService:
                 domain_name = domain["Name"]
                 if domain_name[-1] == ".":
                     domain_name = domain_name[:-1]
-            logging.info(f"Domain Name: {domain_name}")
+            logging.info("Domain Name: %s", domain_name)
             domain_names.append(domain_name)
         return domain_names
 

@@ -5,7 +5,7 @@ from . import views
 urlpatterns = [
     path("", views.home_page, name="home_page"),
     path(
-        "<str:typeform_id>/<page>/",
+        "<str:typeform_id>/<int:page>/",
         views.data_manager_pages,
         name="data_manager_pages",
     ),

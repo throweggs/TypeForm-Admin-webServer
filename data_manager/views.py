@@ -1,5 +1,3 @@
-import json
-import os
 from datetime import datetime
 
 from django.contrib.auth.decorators import login_required
@@ -7,11 +5,12 @@ from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedire
 from django.shortcuts import render
 from django.urls import resolve, reverse
 
-from data_manager.forms import CapitanLoginUpdateForm, TypeformKeyUpdateForm
+from data_manager.forms import CapitanLoginUpdateForm
 from endpoints.aws_api import aws_api_service as aws_api
 from endpoints.aws_api import logging
 from endpoints.capitan_api import capitan
-from endpoints.django_tools import create_user, delete_user, get_fields_dict
+from endpoints.django_tools import create_user, delete_user
+from endpoints.file_tools import get_json_file, save_json_to_file
 
 from .page_tools.home_page import home_page
 from .page_tools.page_1 import process_page_1
@@ -74,11 +73,17 @@ def generate_pdf(request, typeform_id, person):
     """
     Function will generate a PDF for the person.
     """
+    date_now = datetime.now()
+    date_plus_1_year = date_now.replace(year=date_now.year + 1)
+    typeform_data = get_json_file(typeform_id)
+    typeform_data = get_proficiencies_and_tags_and_relations(typeform_data)
 
     context = {
-        "context": get_file_context(typeform_id),
+        "context": typeform_data,
         "typeform_id": typeform_id,
         "person": person,
+        "form_completed": date_now.strftime("%c"),
+        "form_expires": date_plus_1_year.strftime("%c"),
     }
     return render(request, "data_manager/pdf.html", context=context, status=200)
 
@@ -91,9 +96,10 @@ def data_manager_pages(request, typeform_id, page):
             page,
             typeform_id,
         )
-
+    typeform_data = get_json_file(typeform_id)
+    typeform_data = get_proficiencies_and_tags_and_relations(typeform_data)
     context = {
-        "context": get_file_context(typeform_id),
+        "context": typeform_data,
         "typeform_id": typeform_id,
         "page": page,
     }
@@ -102,7 +108,7 @@ def data_manager_pages(request, typeform_id, page):
         return return_data_manager_page(request, context, page)
 
 
-# @login_required
+@login_required
 def return_data_manager_page(request, context, page):
     """
     If logged in will return the correct page of the form.
@@ -131,7 +137,8 @@ def data_manager_submit(request, page, typeform_id):
         After the processing function has returned the updated typeform_data the function will save the data to the json file.
         Then the page number will incremented the function returns the next page of the form.
     """
-    typeform_data = get_file_context(typeform_id)
+    typeform_data = get_json_file(typeform_id)
+    typeform_data = get_proficiencies_and_tags_and_relations(typeform_data)
     post_request = request.POST.dict()
     if "csrfmiddlewaretoken" in post_request:
         post_request.pop("csrfmiddlewaretoken")
@@ -152,27 +159,6 @@ def data_manager_submit(request, page, typeform_id):
         return HttpResponseRedirect(reverse("home_page"))
 
 
-def get_file_context(typeform_id):
-    """
-    Gets the required file and returns the context.
-    """
-
-    f = os.path.join("static", "json", typeform_id + ".json")
-
-    with open(f"{f}", "r", encoding="utf-8") as json_file:
-        typeform_data = json.load(json_file)
-        required_fields = get_fields_dict()
-
-        for field_id in typeform_data["fields"].keys():
-            fields = typeform_data["fields"][field_id].keys()
-            for required_key, required_value in required_fields.items():
-                if required_key not in fields:
-                    typeform_data["fields"][field_id][required_key] = required_value
-        typeform_data = get_proficiencies_and_tags_and_relations(typeform_data)
-
-    return typeform_data
-
-
 def get_proficiencies_and_tags_and_relations(typeform_data):
     """
     Function make a GET request to Capitan's API to get the proficiencies and tags, set up on the climbing walls CRM.
@@ -188,7 +174,7 @@ def get_proficiencies_and_tags_and_relations(typeform_data):
 
     for key, value in org_config.items():
         if "relation_allowed" in key and value:
-            label = key.split("_")[0].lower()
+            label = key.split("_", maxsplit=1)[0].lower()
             relations.append(label)
 
     relation_choices = [
@@ -209,17 +195,3 @@ def get_proficiencies_and_tags_and_relations(typeform_data):
     typeform_data["linked_customer_relation_choices"] = linked_customer_relation_choices
 
     return typeform_data
-
-
-def save_json_to_file(typeform_id, typeform_data):
-    """
-    Function Saves the typeform_data to the relevant json file.
-    """
-    logging.info("---Saving JSON to file")
-    file_path = os.path.join("static", "json", f"{typeform_id}.json")
-    with open(file_path, "w", encoding="utf-8") as file:
-        json.dump(typeform_data, file, indent=4)
-
-    logging.info("---Uploading JSON to S3")
-    aws_api.upload_file(f"{typeform_id}.json", "json")
-    logging.info("---JSON saved and uploaded")

@@ -52,21 +52,3 @@ def create_user(username, password):
     users = User.objects.all()
 
     logging.info(f"New list of Users: {users}")
-
-
-def get_fields_dict():
-    """
-    Required fields for the page to open.
-    """
-    return {
-        "assigned_customer_id": "",
-        "customer_data_field_id": "",
-        "medical_information_data_field_id": "",
-        "emergency_contact_data_field_id": "",
-        "linked_customer_relation_choices_id": "",
-        "field_title": "",
-        "field_type": "",
-        "choices_question_id": "",
-        "save_to_pdf": False,
-        "push_me": False,
-    }

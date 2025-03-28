@@ -24,6 +24,10 @@ class Capitan:
         self.url = "https://api.hellocapitan.com/api/"
         self.payload = []
         self.token = ""
+        self.endpoint = {
+            "new_customer": "customers/",
+            "emergency_contacts": "emergency-contacts/",
+        }
         self.get_token()
 
     def get_token(self):
@@ -34,8 +38,7 @@ class Capitan:
             "password": self.password,
         }
 
-        email_username = self.email.split("@")[0]
-        email_domain = self.email.split("@")[1]
+        email_username, email_domain = self.email.split("@")
         email_domain, email_tld = email_domain.split(".")
         email = (
             email_username[:1]
@@ -71,7 +74,10 @@ class Capitan:
         else:
             text = json.loads(rtn.text)
             self.token = text["token"]
-            self.headers = {"Authorization": f"Token {self.token}"}
+            self.headers = {
+                "Authorization": f"Token {self.token}",
+                "Content-Type": "application/json",
+            }
             logging.info("Token Received")
             logging.info(f"Login successful.")
             return 200
@@ -87,7 +93,79 @@ class Capitan:
             if rtn != 200:
                 return {"status_code": rtn, "error": "Token Error"}
         try:
-            rtn = requests.post(url, headers=self.headers, data=payload, timeout=(2, 3))
+            rtn = requests.post(url, headers=self.headers, json=payload, timeout=(2, 3))
+        except ConnectTimeout as the_error:
+            logging.error(f"ConnectTimeout: {the_error}")
+            return {"status_code": 408, "error": str(the_error)}
+        except ConnectionError as the_error:
+            logging.error(f"ConnectionError: {the_error}")
+            return {"status_code": 503, "error": str(the_error)}
+        except RequestException as the_error:
+            logging.error(f"RequestException: {the_error}")
+            return {"status_code": 401, "error": str(the_error)}
+        except Exception as the_error:
+            logging.error(f"Exception: {the_error}")
+            return {"status_code": 400, "error": str(the_error)}
+        status_code = rtn.status_code
+        try:
+            response = json.loads(rtn.text)
+        except json.JSONDecodeError:
+            logging.error(f"JSONDecodeError: {rtn.text}")
+            return {"status_code": 500, "error": "Invalid JSON response"}
+        else:
+            response["status_code"] = status_code
+
+        print(f"Response: {response}")
+        return response
+
+    def request_data_patch(self, url, payload):
+        """Send request to Capitan, and format response."""
+        response = ""
+        token = self.token[:1] + "*" * (len(self.token) - 1)
+        logging.info(f"Token: {token}")
+        logging.info(f"URL: {'***'.join(url.split('hellocapitan'))}")
+        if self.headers is None:
+            rtn = self.get_token()
+            if rtn != 200:
+                return {"status_code": rtn, "error": "Token Error"}
+        try:
+            print(payload)
+            print(url)
+            rtn = requests.patch(
+                url, headers=self.headers, json=payload, timeout=(2, 3)
+            )
+        except ConnectTimeout as the_error:
+            logging.error(f"ConnectTimeout: {the_error}")
+            return {"status_code": 408, "error": str(the_error)}
+        except ConnectionError as the_error:
+            logging.error(f"ConnectionError: {the_error}")
+            return {"status_code": 503, "error": str(the_error)}
+        except RequestException as the_error:
+            logging.error(f"RequestException: {the_error}")
+            return {"status_code": 401, "error": str(the_error)}
+        except Exception as the_error:
+            logging.error(f"Exception: {the_error}")
+            return {"status_code": 400, "error": str(the_error)}
+        status_code = rtn.status_code
+
+        response = json.loads(rtn.text)
+        response["status_code"] = status_code
+        return response
+
+    def request_data_put(self, url, payload):
+        """Send request to Capitan, and format response."""
+        response = ""
+        token = self.token[:1] + "*" * (len(self.token) - 1)
+        logging.info(f"Token: {token}")
+        logging.info(f"URL: {'***'.join(url.split('hellocapitan'))}")
+        if self.headers is None:
+            rtn = self.get_token()
+            if rtn != 200:
+                return {"status_code": rtn, "error": "Token Error"}
+        try:
+            rtn = requests.patch(
+                url, headers=self.headers, json=payload, timeout=(2, 3)
+            )
         except ConnectTimeout as the_error:
             logging.error(f"ConnectTimeout: {the_error}")
             return {"status_code": 408, "error": str(the_error)}

@@ -78,7 +78,8 @@ def sorted_fields(dictionary, person):
 
             for data in capitan_key_data_fields[capitan_key]:
                 if str(data.get("id")) == str(field_id):
-                    typeform_question = data.get("label")
+                    typeform_question = data.get("label", "")
+                    required = data.get("required", False)
                     break
 
             if typeform_question == "":
@@ -87,6 +88,7 @@ def sorted_fields(dictionary, person):
             persons_collected_data[customer_id][capitan_key][typeform_question] = {
                 "field_type": typeform_field.get("field_type", ""),
                 "linked_question": typeform_field.get("field_title"),
+                "required": required,
             }
 
             if "choice" in typeform_field.get("field_type", ""):
@@ -95,7 +97,27 @@ def sorted_fields(dictionary, person):
             persons_collected_data[customer_id]["pdf"][typeform_question] = {
                 "field_type": typeform_field.get("field_type", ""),
                 "linked_question": typeform_field.get("field_title"),
+                "required": required,
             }
+
+            for data in capitan_key_data_fields[capitan_key]:
+                if data.get("required", False) is True:
+                    typeform_question = data.get("label", "")
+                    required = data.get("required", False)
+                    field_type = data.get("type", "")
+                    break
+            if typeform_question == "":
+                continue
+
+            if (
+                persons_collected_data[customer_id][capitan_key].get(typeform_question)
+                is None
+            ):
+                persons_collected_data[customer_id][capitan_key][typeform_question] = {
+                    "required": required,
+                    "field_type": field_type,
+                    "linked_question": "Mandatory",
+                }
 
     return persons_collected_data[person].items()
 
@@ -200,8 +222,6 @@ def get_name_from_list_with_id(dictionary, key):
     Returns:
         str - The name of the object with the matching id.
     """
-    print(key)
-    print(dictionary)
     for item in dictionary:
         if item.get("id", {}) == key:
             return item.get("name", "")

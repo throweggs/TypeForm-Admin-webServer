@@ -47,8 +47,10 @@ for each in eips:
     trusted_address.append(f"https://{each}")
 
 domain_names = aws_api.get_domain_names()
+
 if isinstance(domain_names, str):
     domain_names = [domain_names]
+for each in domain_names:
     trusted_address.append(f"https://*{each}")
 
 
@@ -77,7 +79,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
-    # "django.middleware.csrf.CsrfViewMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
