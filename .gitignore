@@ -8,3 +8,4 @@
 /config/__pycache__
 /ingest_data/__pycache__
 /endpoints/__pycache__
+*.pyc
