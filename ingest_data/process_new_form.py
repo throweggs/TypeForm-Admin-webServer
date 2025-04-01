@@ -2,6 +2,8 @@
 This module processes the new form ingested from Typeform and writes the keys to a new json file.
 """
 
+from datetime import datetime as dt
+
 from endpoints.aws_api import logging
 from endpoints.file_tools import get_fields_dict, save_json_to_file
 
@@ -10,7 +12,7 @@ def process_new_form(definition_id, data):
     """
     Function processes the new form ingested from Typeform and writes the keys to a new json file.
     """
-    submitted_at = data.get("submitted_at")
+
     title = data.get("definition").get("title")
     hidden_fields = data.get("hidden")
     fields = data.get("definition").get("fields")
@@ -19,7 +21,9 @@ def process_new_form(definition_id, data):
         "information": {
             "form_name": title,
             "typeform_id": definition_id,
-            "last_updated": submitted_at,
+            "created_at": dt.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "last_updated": dt.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "submission_count": 0,
         },
         "fields": {},
     }
@@ -65,7 +69,7 @@ def attach_customer_data_fields(typeform_dict):
             "label": "Remove all other Emergency Contacts",
             "type": ["choice", "yes_no", "picture_choice"],
         },
-        {"id": 1, "label": "email", "type": "email"},
+        {"id": 1, "label": "email", "type": ["email", "short_text", "text"]},
         {"id": 2, "label": "first_name", "type": "text", "required": True},
         {"id": 3, "label": "last_name", "type": "text", "required": True},
         {"id": 4, "label": "relation", "type": "text"},
@@ -80,10 +84,15 @@ def attach_customer_data_fields(typeform_dict):
         {"id": 5, "label": "medical notes", "type": "text"},
     ]
     typeform_dict["customer_data_fields"] = [
-        {"id": 1, "label": "email", "type": "email", "required": True},
+        {
+            "id": 1,
+            "label": "email",
+            "type": ["email", "short_text", "text"],
+            "required": False,
+        },
         {"id": 2, "label": "first_name", "type": "text", "required": True},
         {"id": 3, "label": "last_name", "type": "text", "required": True},
-        {"id": 4, "label": "birthday", "type": "date", "required": True},
+        {"id": 4, "label": "birthday", "type": ["date", "text"], "required": True},
         {"id": 5, "label": "address_postcode", "type": "text"},
         {"id": 6, "label": "address_street_1", "type": "text"},
         {"id": 7, "label": "address_city", "type": "text"},
@@ -131,26 +140,33 @@ def attach_fields_from_new_form(typeform_dict, hidden_fields, fields):
         hidden_fields: list - A list of the hidden fields.
         fields: list - A list of the fields.
     """
-    for field in fields:
-        field_id = field.get("id", "")
-        standard_fields = get_fields_dict()
-        standard_fields["field_title"] = field.get("title", "")
-        standard_fields["field_type"] = field.get("type", "")
-        typeform_dict["fields"][field_id] = standard_fields
+    if fields != {}:
+        print(fields)
 
-        for choice in field.get("choices", []):
+        for field in fields:
+            field_id = field.get("id", "")
             standard_fields = get_fields_dict()
-            standard_fields["choices_question_id"] = field_id
-            standard_fields["field_title"] = choice.get("label")
-            standard_fields["field_type"] = "choice"
-            typeform_dict["fields"][choice.get("id")] = standard_fields
+            standard_fields["field_title"] = field.get("title", "")
+            standard_fields["field_type"] = field.get("type", "")
+            typeform_dict["fields"][field_id] = standard_fields
 
-    for field in hidden_fields:
+            for choice in field.get("choices", []):
+                standard_fields = get_fields_dict()
+                standard_fields["choices_question_id"] = field_id
+                standard_fields["field_title"] = choice.get("label")
+                standard_fields["field_type"] = "choice"
+                typeform_dict["fields"][choice.get("id")] = standard_fields
 
-        field_id = f"hidden-field-{field.replace('_', '-')}"
-        standard_fields = get_fields_dict()
-        standard_fields["field_title"] = f"Hidden Field: {field.replace('_', ' ')}"
-        standard_fields["field_type"] = "text"
-        typeform_dict["fields"][field_id] = standard_fields
+    if hidden_fields != {}:
+        print(hidden_fields)
+        for field in hidden_fields:
+
+            field_id = f"hidden-field-{field.replace('_', '-')}"
+            standard_fields = get_fields_dict()
+            standard_fields["field_title"] = f"Hidden Field: {field.replace('_', ' ')}"
+            standard_fields["field_type"] = "text"
+            typeform_dict["fields"][field_id] = standard_fields
+
+    typeform_dict.last_updated = dt.now().strftime("%Y-%m-%d %H:%M:%S")
 
     return typeform_dict

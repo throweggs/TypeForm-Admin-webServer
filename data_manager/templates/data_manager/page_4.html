@@ -50,15 +50,13 @@
                                         </div>
                                     <div class="col">
                                         {% for question_key, question_values in context|sorted_fields:key %}
-                                            {% if "pdf" in question_key or "choices_questions" in question_key %}
-                                                {% comment %} DO NOTHING {% endcomment %}
-                                            {% else %}
-                                                <h5>{{question_key|remove_characters:"_"}}</h5>
+                                            {% if not "pdf" in question_key %}
+                                                <h5>{{question_key|remove_characters:"_, id"}}</h5>
                                                 {% for question, value in question_values.items %}
-                                                    {% if "Mandatory" in value.linked_question %}
-                                                        <li class="text-danger"><b>{{question|remove_characters:"_"}}</b>({{value.field_type}}) {{value.linked_question}} - Field not linked to Typeform Question. </li>
+                                                    {% if "Mandatory" in value.assigned_question %}
+                                                        <li class="text-danger"><b>{{question|remove_characters:"_"}}</b>({{value.type|filter_type_of_question}}) {{value.assigned_question}} - Field not linked to Typeform Question. </li>
                                                     {% else %}
-                                                        <li><b>{{question|remove_characters:"_"}}</b>({{value.field_type}}) {{value.linked_question}}</li>
+                                                        <li><b>{{question|remove_characters:"_"}}</b>({{value.type|filter_type_of_question}}): Typeform:  <code>{{value.assigned_question}}</code></li>
                                                     {% endif %}
                                                 {% endfor %}
                                                 <br>
@@ -74,7 +72,7 @@
                         {% endfor %}
                     <div class="col card">
                         <div class="card-header">
-                            <h5>PDF Example (outputs may differ per person and form)</h5>
+                            <h5>Individual Question to be saved to PDF</h5>
                         </div>
                         <div class="card-body">
                             {% for key, values in context|get_pdf_questions %}

@@ -2,3 +2,9 @@
 /.vscode
 /.mypy_cache
 /.mypy_cache/3.11
+/.mypy_cache
+/.mypy_cache/3.11
+/.mypy_cache/3.11/data_manager
+/config/__pycache__
+/ingest_data/__pycache__
+/endpoints/__pycache__

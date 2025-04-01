@@ -6,6 +6,48 @@ from django.http import QueryDict
 register = template.Library()
 
 
+def add_fields_to_persons(fields):
+    """
+    Function will add the fields to the persons_collected_data dictionary.
+    Args:
+        fields: list - The list of fields to add to the persons_collected_data dictionary.
+    Returns:
+        dict - The persons_collected_data dictionary.
+    """
+    persons_collected_data = {
+        "person_1": {"pdf": {}},
+        "person_2": {"pdf": {}},
+        "person_3": {"pdf": {}},
+        "person_4": {"pdf": {}},
+    }
+    # prep the persons_collected_data with the keys of capitan_key_data_fields
+    for key in fields:
+        for person, __ in persons_collected_data.items():
+            persons_collected_data[person][key] = {}
+
+    return persons_collected_data
+
+
+def assign_dicts_to_json_fields(dictionary):
+    """
+    Function will assign the dictionaries to the json fields.
+    Args:
+        None
+    Returns:
+        dict - The dictionary of json fields.
+    """
+    return {
+        "customer_data_field_id": dictionary.get("customer_data_fields", {}),
+        "medical_information_data_field_id": dictionary.get("medical_information", {}),
+        "emergency_contact_data_field_id": dictionary.get(
+            "emergency_contact_fields", {}
+        ),
+        "linked_customer_relation_choices_id": dictionary.get(
+            "linked_customer_relation_choices", {}
+        ),
+    }
+
+
 @register.filter
 def sorted_fields(dictionary, person):
     """
@@ -16,110 +58,95 @@ def sorted_fields(dictionary, person):
         dict - The sorted dictionary.
     """
 
-    capitan_keys = {
-        "customer_profile_questions": "customer_data_field_id",
-        "medical_information_questions": "medical_information_data_field_id",
-        "emergency_contact_information_questions": "emergency_contact_data_field_id",
-        "linked_customer_related_questions": "linked_customer_relation_choices_id",
-    }
+    # setup the capitan_key_data_fields dictionary
+    capitan_key_data_fields = assign_dicts_to_json_fields(dictionary)
 
-    persons_collected_data = {
-        "person_1": {},
-        "person_2": {},
-        "person_3": {},
-        "person_4": {},
-    }
-    capitan_key_data_fields = {
-        "customer_profile_questions": dictionary.get("customer_data_fields", {}),
-        "medical_information_questions": dictionary.get("medical_information", {}),
-        "emergency_contact_information_questions": dictionary.get(
-            "emergency_contact_fields", {}
-        ),
-        "linked_customer_related_questions": dictionary.get(
-            "linked_customer_relation_choices", {}
-        ),
-    }
+    # setup the persons_collected_data dictionary
+    persons_collected_data = add_fields_to_persons(capitan_key_data_fields)
 
+    # loop through the fields and add them to the persons_collected_data dictionary, if they are assigned to a person
     for typeform_field in dictionary.get("fields", {}).values():
-        customer_id = typeform_field.get("assigned_customer_id", "")
-        if customer_id == "":
+        if typeform_field.get("assigned_customer_id", "") != "":
+            customer_id = typeform_field.get("assigned_customer_id", "")
+        else:
             continue
 
-        if persons_collected_data.get(customer_id) is None:
-            persons_collected_data[customer_id] = {}
-        if persons_collected_data[customer_id].get("pdf") is None:
-            persons_collected_data[customer_id]["pdf"] = {}
-        if persons_collected_data[customer_id].get("choices_questions") is None:
-            persons_collected_data[customer_id]["choices_questions"] = []
-
-        if "choice" in typeform_field.get("field_type"):
-            choices_question_label = (
-                dictionary.get("fields", {})
-                .get(typeform_field.get("choices_question_id"), {})
-                .get("field_title", "")
-            )
-            if (
-                choices_question_label
-                not in persons_collected_data[customer_id]["choices_questions"]
-            ):
-                persons_collected_data[customer_id]["choices_questions"].append(
-                    choices_question_label
-                )
-
-        for capitan_key, json_key in capitan_keys.items():
-            if typeform_field.get(json_key) is None:
+        # Assign the information to the correct customer_id in the persons_collected_data dictionary
+        for field_key in capitan_key_data_fields:
+            # only need to continue if the id is in the field_key
+            if typeform_field.get(field_key, "") == "":
                 continue
 
-            if persons_collected_data[customer_id].get(capitan_key) is None:
-                persons_collected_data[customer_id][capitan_key] = {}
-
-            field_id = typeform_field.get(json_key, "")
-            typeform_question = ""
-
-            for data in capitan_key_data_fields[capitan_key]:
-                if str(data.get("id")) == str(field_id):
-                    typeform_question = data.get("label", "")
-                    required = data.get("required", False)
-                    break
-
-            if typeform_question == "":
-                continue
-
-            persons_collected_data[customer_id][capitan_key][typeform_question] = {
-                "field_type": typeform_field.get("field_type", ""),
-                "linked_question": typeform_field.get("field_title"),
-                "required": required,
-            }
+            # get the response from the typeform field
+            # if the field is a choice, get the field title from the parent question
+            response = typeform_field.get("field_title", "")
 
             if "choice" in typeform_field.get("field_type", ""):
-                continue
+                # gather the choices' parent question title, instead of it's own title
+                choices_question_id = typeform_field.get("choices_question_id", "")
+                field_title = (
+                    dictionary.get("fields", {})
+                    .get(choices_question_id, {})
+                    .get("field_title", "")
+                )
+            else:
+                field_title = typeform_field.get("field_title", "")
 
-            persons_collected_data[customer_id]["pdf"][typeform_question] = {
-                "field_type": typeform_field.get("field_type", ""),
-                "linked_question": typeform_field.get("field_title"),
-                "required": required,
-            }
+            # add the question to the PDF list
+            if field_title not in persons_collected_data[customer_id]["pdf"]:
+                persons_collected_data[customer_id]["pdf"][field_title] = []
 
-            for data in capitan_key_data_fields[capitan_key]:
-                if data.get("required", False) is True:
-                    typeform_question = data.get("label", "")
-                    required = data.get("required", False)
-                    field_type = data.get("type", "")
-                    break
-            if typeform_question == "":
-                continue
+            if response not in persons_collected_data[customer_id]["pdf"][field_title]:
+                # add the option to the list of choices
+                persons_collected_data[customer_id]["pdf"][field_title].append(response)
 
-            if (
-                persons_collected_data[customer_id][capitan_key].get(typeform_question)
-                is None
-            ):
-                persons_collected_data[customer_id][capitan_key][typeform_question] = {
-                    "required": required,
-                    "field_type": field_type,
-                    "linked_question": "Mandatory",
-                }
+            # add the question to the persons assigned questions
+            if persons_collected_data[customer_id].get(field_key) is None:
+                persons_collected_data[customer_id][field_key] = {}
+
+            # get the id the of the capitan_key_data_fields
+            for dataset_name, dataset in capitan_key_data_fields.items():
+                # find the assigned dataset's capitan question ID
+                if typeform_field.get(dataset_name, "") != "":
+                    question_id = typeform_field.get(dataset_name, "")
+                    # add the individual question to the persons_collected_data dictionary if the ids match
+                    # or if the required field is set to true
+                    for values in dataset:
+                        label = values.get("label", "")
+                        if question_id in str(values.get("id", "")):
+                            persons_collected_data[customer_id][field_key][label] = {
+                                "type": values.get("type", ""),
+                                "required": values.get("required", False),
+                                "assigned_question": response,
+                            }
+                        # if the question is required, add it to the persons_collected_data dictionary
+                        if (
+                            values.get("required", False)
+                            and label
+                            not in persons_collected_data[customer_id][field_key]
+                        ):
+                            persons_collected_data[customer_id][field_key][label] = {
+                                "type": values.get("type", ""),
+                                "required": True,
+                                "assigned_question": "Mandatory",
+                            }
 
     return persons_collected_data[person].items()
+
+
+@register.filter
+def filter_type_of_question(data):
+    """
+    Function will filter the type of question.
+    Args:
+        data: str - The type of question.
+    Returns:
+        str - The type of question.
+    """
+    if isinstance(data, str):
+        return data.replace("_", " ")
+    if isinstance(data, list):
+        return data[0].replace("_", " ")
 
 
 @register.filter

@@ -177,10 +177,11 @@ class AwsApiService:
             return False
         else:
             logging.info(
-                f"List of items retrieved from Bucket '{self.bucket_names[bucket_type]}'"
+                "List of items retrieved from Bucket '%s'",
+                self.bucket_names[bucket_type],
             )
-            for item in response["Contents"]:
-                logging.info(f"  {item['Key']}")
+            for item in response.get("Contents", []):
+                logging.info("  %s", item["Key"])
             return response
 
     def upload_file(self, file_name, bucket_type):
@@ -246,7 +247,8 @@ class AwsApiService:
                 logging.info("Bucket '%s' does not exist", bucket_name)
                 return False
             logging.info("Downloading all files from '%s'", bucket_name)
-            for item in bucket_items["Contents"]:
+            for item in bucket_items.get("Contents", []):
+                logging.info("  %s", item["Key"])
                 file_name = item["Key"]
                 if file_name.endswith(bucket_type):
                     location = os.path.join(folder_name, file_name)

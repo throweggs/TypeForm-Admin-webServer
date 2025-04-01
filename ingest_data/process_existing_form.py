@@ -4,7 +4,8 @@ This module contains the function that processes the data from the Typeform webh
 
 from endpoints.aws_api import logging
 from endpoints.capitan_api import capitan
-from endpoints.file_tools import get_json_file
+from endpoints.file_tools import get_json_file, save_json_to_file
+from ingest_data.process_new_form import attach_fields_from_new_form
 
 
 def process_existing_form(definition_id, data):
@@ -19,6 +20,30 @@ def process_existing_form(definition_id, data):
     """
     logging.info("Processing Existing Form: %s", definition_id)
     typeform_data = get_json_file(definition_id)
+    new_data_found = False
+    for field in data.get("definition", {}).get("fields", {}):
+
+        if field.get("id", "") not in typeform_data.get("fields", {}):
+            new_data_found = True
+            typeform_data = attach_fields_from_new_form(typeform_data, {}, [field])
+
+    if new_data_found:
+        logging.info("New data found, updating JSON file.")
+        save_json_to_file(definition_id, typeform_data)
+        typeform_data = get_json_file(definition_id)
+
+    for key, field in data.get("hidden", {}).items():
+        print(f"Key: {key}")
+        field_name = f"hidden-field-{key.replace('_', '-')}"
+        if field_name not in typeform_data.get("fields", {}):
+            new_data_found = True
+            typeform_data = attach_fields_from_new_form(typeform_data, [key], {})
+
+    if new_data_found:
+        logging.info("New data found, updating JSON file.")
+        save_json_to_file(definition_id, typeform_data)
+        typeform_data = get_json_file(definition_id)
+
     submitted_at = data.get("submitted_at")
 
     sorted_answers = sort_answers(data)
