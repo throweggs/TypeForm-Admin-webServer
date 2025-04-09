@@ -11,10 +11,18 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
 import os
+import secrets
+import string
 from pathlib import Path
 
 from endpoints.aws_api import aws_api_service as aws_api
 from endpoints.aws_api import logging
+
+c = string.ascii_letters + string.digits + string.punctuation
+
+SECRET_KEY = "".join(secrets.choice(c) for i in range(67))
+# SECRET_KEY = "django-insecure-z)j24^y=1vyjrnrs)l)s(8yq+g_ax_wz6pck3^x_80@nsdnrn4"
+
 
 # from django.contrib.auth.models import User
 
@@ -27,7 +35,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-z)j24^y=1vyjrnrs)l)s(8yq+g_ax_wz6pck3^x_80@nsdnrn4"
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
@@ -79,7 +86,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
-    # "django.middleware.csrf.CsrfViewMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

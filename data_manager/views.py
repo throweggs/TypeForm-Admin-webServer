@@ -3,22 +3,27 @@ from datetime import datetime
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
 from django.shortcuts import render
-from django.urls import resolve, reverse
+from django.urls import reverse
 
 from data_manager.forms import CapitanLoginUpdateForm
 from endpoints.aws_api import aws_api_service as aws_api
-from endpoints.aws_api import logging
 from endpoints.capitan_api import capitan
 from endpoints.django_tools import create_user, delete_user
-from endpoints.file_tools import get_json_file, save_json_to_file
 
-from .page_tools.home_page import home_page
+from .page_tools.home_page_tools import home_page_tools
 from .page_tools.page_1 import process_page_1
 from .page_tools.page_2 import process_page_2
 from .page_tools.page_3 import process_page_3
 
 
-def ping(request):
+def home_page(request):
+    """
+    Passes the request to the home_page_tools function, which will return the rendered page.
+    """
+    return home_page_tools(request)
+
+
+def ping(__):
     """
     Ping the server.
     """
@@ -74,8 +79,10 @@ def generate_pdf(request, typeform_id, person):
     Function will generate a PDF for the person.
     """
     date_now = datetime.now()
-    date_plus_1_year = date_now.replace(year=date_now.year + 1)
-    typeform_data = get_json_file(typeform_id)
+    date_plus_1_year = date_now.replace(
+        year=date_now.year + 1
+    )  # need to make this dynamic to the variable on page 1
+    typeform_data = aws_api.read_json_file(typeform_id)
     typeform_data = get_proficiencies_and_tags_and_relations(typeform_data)
 
     context = {
@@ -96,7 +103,7 @@ def data_manager_pages(request, typeform_id, page):
             page,
             typeform_id,
         )
-    typeform_data = get_json_file(typeform_id)
+    typeform_data = aws_api.read_json_file(typeform_id)
     typeform_data = get_proficiencies_and_tags_and_relations(typeform_data)
     context = {
         "context": typeform_data,
@@ -108,7 +115,7 @@ def data_manager_pages(request, typeform_id, page):
         return return_data_manager_page(request, context, page)
 
 
-# @login_required
+@login_required
 def return_data_manager_page(request, context, page):
     """
     If logged in will return the correct page of the form.
@@ -137,7 +144,7 @@ def data_manager_submit(request, page, typeform_id):
         After the processing function has returned the updated typeform_data the function will save the data to the json file.
         Then the page number will incremented the function returns the next page of the form.
     """
-    typeform_data = get_json_file(typeform_id)
+    typeform_data = aws_api.read_json_file(typeform_id)
     typeform_data = get_proficiencies_and_tags_and_relations(typeform_data)
     post_request = request.POST.dict()
     if "csrfmiddlewaretoken" in post_request:
@@ -149,7 +156,7 @@ def data_manager_submit(request, page, typeform_id):
     if page == 3:
         typeform_data = process_page_3(post_request, typeform_data)
 
-    save_json_to_file(typeform_id, typeform_data)
+    aws_api.write_json_file(typeform_id, typeform_data)
 
     if page < 4:
         return HttpResponseRedirect(

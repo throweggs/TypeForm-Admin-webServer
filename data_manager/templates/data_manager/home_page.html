@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% load static %}
+{% load filter_templates %}
+
 
 {%block page_title %} Data Manager {% endblock %}
+
 
 
 {% block content %}
@@ -27,7 +30,10 @@
             <tr>
                 <th scope="col">Form ID</th>
                 <th scope="col">Form Name</th>
-                <th scope="col">Last Updated</th>
+                <th scope="col">Created Date</th>
+                <th scope="col">Modified Date</th>
+                <th scope="col">Last Submission Date</th>
+                <th scope="col">Submission Count</th>
             </tr>
         </thead>
         <tbody>
@@ -35,7 +41,10 @@
             <tr>
                 <th scope="row">{{typeform_id}}</th>
                 <td><a href="{% url 'data_manager_pages' typeform_id=typeform_id page=1 %}"> {{values.form_name}} </a></td>
-                <td>{{values.last_modified}}</td>
+                <td>{{values.created_at}}</td>
+                <td>{{values.last_modified_at}}</td>
+                <td>{{values.last_submission_at}}</td>
+                <td>{{values.submissions}}</td>
             </tr>
             {% endfor %}
 

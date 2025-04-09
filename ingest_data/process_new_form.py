@@ -4,15 +4,15 @@ This module processes the new form ingested from Typeform and writes the keys to
 
 from datetime import datetime as dt
 
+from endpoints.aws_api import aws_api_service as aws_api
 from endpoints.aws_api import logging
-from endpoints.file_tools import get_fields_dict, save_json_to_file
+from endpoints.file_tools import get_fields_dict
 
 
 def process_new_form(definition_id, data):
     """
     Function processes the new form ingested from Typeform and writes the keys to a new json file.
     """
-
     title = data.get("definition").get("title")
     hidden_fields = data.get("hidden")
     fields = data.get("definition").get("fields")
@@ -22,8 +22,10 @@ def process_new_form(definition_id, data):
             "form_name": title,
             "typeform_id": definition_id,
             "created_at": dt.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "last_updated": dt.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "submission_count": 0,
+            "last_updated_at": dt.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "last_submission_at": dt.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "submissions_count": 0,
+            "history": aws_api.insert_history_json_file("File Created", []),
         },
         "fields": {},
     }
@@ -31,7 +33,7 @@ def process_new_form(definition_id, data):
     typeform_dict = attach_fields_from_new_form(typeform_dict, hidden_fields, fields)
     typeform_dict = attach_dictionaries(typeform_dict)
 
-    save_json_to_file(definition_id, typeform_dict)
+    aws_api.create_json_file(definition_id, typeform_dict)
     logging.info("New form created.")
     return True
 
@@ -118,7 +120,7 @@ def attach_persons_data_fields():
             "label": "",
             "proficiencies": [],
             "tags": [],
-            "link_profiles": False,
+            "link_profile": False,
             "alert": {"prevent_check_in": False, "text": ""},
             "ack_of_risk": {
                 "years": 0,
@@ -141,8 +143,6 @@ def attach_fields_from_new_form(typeform_dict, hidden_fields, fields):
         fields: list - A list of the fields.
     """
     if fields != {}:
-        print(fields)
-
         for field in fields:
             field_id = field.get("id", "")
             standard_fields = get_fields_dict()
@@ -158,15 +158,11 @@ def attach_fields_from_new_form(typeform_dict, hidden_fields, fields):
                 typeform_dict["fields"][choice.get("id")] = standard_fields
 
     if hidden_fields != {}:
-        print(hidden_fields)
         for field in hidden_fields:
-
             field_id = f"hidden-field-{field.replace('_', '-')}"
             standard_fields = get_fields_dict()
             standard_fields["field_title"] = f"Hidden Field: {field.replace('_', ' ')}"
             standard_fields["field_type"] = "text"
             typeform_dict["fields"][field_id] = standard_fields
-
-    typeform_dict.last_updated = dt.now().strftime("%Y-%m-%d %H:%M:%S")
 
     return typeform_dict

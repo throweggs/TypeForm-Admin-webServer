@@ -2,9 +2,13 @@
 This module contains the function that processes the data from the Typeform webhook for an existing form.
 """
 
+from datetime import datetime as dt
+
+from endpoints.aws_api import aws_api_service as aws_api
 from endpoints.aws_api import logging
 from endpoints.capitan_api import capitan
-from endpoints.file_tools import get_json_file, save_json_to_file
+
+# from endpoints.file_tools import get_json_file, save_json_to_file
 from ingest_data.process_new_form import attach_fields_from_new_form
 
 
@@ -16,33 +20,30 @@ def process_existing_form(definition_id, data):
     Function:
         The function processes the data from the Typeform webhook for an existing form.
     Returns:
-        Nothing yet.
+        Writes back to the s3 file.
     """
     logging.info("Processing Existing Form: %s", definition_id)
-    typeform_data = get_json_file(definition_id)
+    typeform_data = aws_api.read_json_file(definition_id)
     new_data_found = False
-    for field in data.get("definition", {}).get("fields", {}):
 
+    for field in data.get("definition", {}).get("fields", {}):
         if field.get("id", "") not in typeform_data.get("fields", {}):
             new_data_found = True
             typeform_data = attach_fields_from_new_form(typeform_data, {}, [field])
 
-    if new_data_found:
-        logging.info("New data found, updating JSON file.")
-        save_json_to_file(definition_id, typeform_data)
-        typeform_data = get_json_file(definition_id)
-
     for key, field in data.get("hidden", {}).items():
-        print(f"Key: {key}")
         field_name = f"hidden-field-{key.replace('_', '-')}"
         if field_name not in typeform_data.get("fields", {}):
             new_data_found = True
             typeform_data = attach_fields_from_new_form(typeform_data, [key], {})
 
     if new_data_found:
+        datetime_now = dt.now().strftime("%Y-%m-%d %H:%M:%S")
         logging.info("New data found, updating JSON file.")
-        save_json_to_file(definition_id, typeform_data)
-        typeform_data = get_json_file(definition_id)
+        typeform_data["information"]["last_updated_at"] = datetime_now
+        typeform_data["information"]["history"] = aws_api.insert_history_json_file(
+            "New Data Fields Found", typeform_data["information"]["history"]
+        )
 
     submitted_at = data.get("submitted_at")
 
@@ -52,7 +53,14 @@ def process_existing_form(definition_id, data):
     save_to_pdf["submitted_at"] = submitted_at
 
     send_customer_info_to_capitan(persons["person_1"], typeform_data)
-    print(f"Submitted At: {submitted_at}")
+    # store response in the json file
+    typeform_data["information"]["history"] = aws_api.insert_history_json_file(
+        "Form Processed", typeform_data["information"]["history"]
+    )
+    typeform_data["information"]["last_submission_at"] = submitted_at
+    typeform_data["information"]["submissions_count"] += 1
+    aws_api.write_json_file(definition_id, typeform_data)
+    # save json to file
     logging.info("Existing form processed.")
     return
 

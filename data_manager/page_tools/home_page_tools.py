@@ -9,26 +9,35 @@ from endpoints.aws_api import aws_api_service as aws_api
 
 
 @login_required
-def home_page(request):
+def home_page_tools(request):
     """
     Page that lists all the forms in the typeform_forms directory
     """  # redirect to login page
 
-    directory = os.path.join("static", "json")
     list_of_forms = {}
-    for filename in os.listdir(directory):
-        f = os.path.join(directory, filename)
-        if os.path.isfile(f) and filename.endswith(".json"):
-            with open(f"{f}", "r", encoding="utf-8") as json_file:
-                json_file = json.load(json_file)
-            information = json_file.get("information")
-            if information is not None:
-                last_modified = information.get("last_updated").split("T")[0]
-                form_name = information.get("form_name")
-                list_of_forms[(filename.split(".")[0])] = {
-                    "form_name": form_name,
-                    "last_modified": last_modified,
-                }
+    for json_object in aws_api.get_bucket_items("json"):
+        filename = json_object.get("Key", "")
+        if not filename.endswith(".json"):
+            continue
+
+        typeform_data = aws_api.read_json_file(filename)
+        if typeform_data is None:
+            continue
+
+        list_of_forms[(filename.split(".")[0])] = {
+            "form_name": typeform_data.get("information", {}).get("form_name", ""),
+            "last_modified_at": typeform_data.get("information", {}).get(
+                "last_updated_at", ""
+            ),
+            "last_submission_at": typeform_data.get("information", {}).get(
+                "last_submission_at", ""
+            ),
+            "created_at": typeform_data.get("information", {}).get("created_at", ""),
+            "submissions": typeform_data.get("information", {}).get(
+                "submissions_count", 0
+            ),
+            "history": typeform_data.get("history", []),
+        }
 
     typeform_form = TypeformKeyUpdateForm(
         initial={

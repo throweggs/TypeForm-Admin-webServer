@@ -1,6 +1,3 @@
-from endpoints.file_tools import get_fields_dict
-
-
 def process_page_3(post_request, typeform_data):
     """
     Function will process the post request from page 3 and update the typeform_data dictionary.
@@ -19,9 +16,13 @@ def process_page_3(post_request, typeform_data):
 
     person_a = post_request.get("person_a", "")
     person_b = post_request.get("person_b", "")
+
     for key, __ in persons_data.items():
         persons_data[key]["linked_profile"] = False
-        if key in person_a and person_b != "unassigned" and person_a != person_b:
+        if person_a == "" or person_b == "" or person_a == person_b:
+            continue
+        if key == person_a:
             persons_data[key]["linked_profile"] = person_b
+
     typeform_data["persons"] = persons_data
     return typeform_data

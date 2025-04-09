@@ -6,18 +6,19 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import render
 
+from endpoints.aws_api import aws_api_service as aws_api
+
 from .process_existing_form import process_existing_form
 from .process_new_form import process_new_form
 
 
-# @login_required
+@login_required
 def ingest_page(request):
     """
     If a GET request the function renders the holding page
     If a POST request the function processes the data from the Typeform webhook.
     """
 
-    logging.info("Ingest Page")
     if request.method == "POST":
         logging.info("POST INGEST request received")
 
@@ -47,7 +48,8 @@ def new_or_existing_form(data):
     if definition_id is None:
         return HttpResponse(status=400, content="No Definition ID")
     logging.info("Definition ID: %s", definition_id)
-    if os.path.exists(f"static/json/{definition_id}.json"):
+
+    if aws_api.check_if_json_object_exists(f"{definition_id}.json"):
         logging.info("Form already exists.")
         process_existing_form(definition_id, data)
         return HttpResponse(status=200, content="Processing Exists Form")
@@ -55,4 +57,3 @@ def new_or_existing_form(data):
         logging.info("New form.")
         process_new_form(definition_id, data)
         return HttpResponse(status=200, content="New Form Ingested")
-    return

@@ -19,8 +19,8 @@ def process_page_1(post_request, typeform_data):
         if person not in sorted_data:
             sorted_data[person] = {}
         sorted_data[person][typeform_fields] = value
-
-    for person in typeform_data["persons"]:
+    print(typeform_data.get("persons"))
+    for person in typeform_data.get("persons", {}):
         persons_data = sorted_data[person]
 
         typeform_data["persons"][person] = {
