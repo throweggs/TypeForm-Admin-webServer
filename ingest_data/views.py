@@ -12,7 +12,7 @@ from .process_existing_form import process_existing_form
 from .process_new_form import process_new_form
 
 
-@login_required
+# @login_required
 def ingest_page(request):
     """
     If a GET request the function renders the holding page
