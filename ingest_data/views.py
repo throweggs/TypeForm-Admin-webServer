@@ -8,8 +8,8 @@ from django.shortcuts import render
 
 from endpoints.aws_api import aws_api_service as aws_api
 
-from .process_existing_form import process_existing_form
-from .process_new_form import process_new_form
+from ._1_process_new_form import process_new_form
+from ._2_process_existing_form import process_existing_form
 
 
 # @login_required

@@ -241,6 +241,8 @@ class AwsApiService:
         """
         Insert a new history entry into history log list.
         """
+        if history is None:
+            history = []
         history.insert(0, f"{dt.now().strftime('%Y-%m-%d %H:%M:%S')}: {history_text}")
         if len(history) > 100:
             return history[:100]

@@ -85,8 +85,6 @@ class Capitan:
     def request_data_post(self, url, payload):
         """Send request to Capitan, and format response."""
         response = ""
-        token = self.token[:1] + "*" * (len(self.token) - 1)
-        logging.info(f"Token: {token}")
         logging.info(f"URL: {'***'.join(url.split('hellocapitan'))}")
         if self.headers is None:
             rtn = self.get_token()
@@ -114,23 +112,18 @@ class Capitan:
             return {"status_code": 500, "error": "Invalid JSON response"}
         else:
             response["status_code"] = status_code
-
-        print(f"Response: {response}")
         return response
 
     def request_data_patch(self, url, payload):
         """Send request to Capitan, and format response."""
         response = ""
-        token = self.token[:1] + "*" * (len(self.token) - 1)
-        logging.info(f"Token: {token}")
         logging.info(f"URL: {'***'.join(url.split('hellocapitan'))}")
+
         if self.headers is None:
             rtn = self.get_token()
             if rtn != 200:
                 return {"status_code": rtn, "error": "Token Error"}
         try:
-            print(payload)
-            print(url)
             rtn = requests.patch(
                 url, headers=self.headers, json=payload, timeout=(2, 3)
             )
@@ -155,9 +148,8 @@ class Capitan:
     def request_data_put(self, url, payload):
         """Send request to Capitan, and format response."""
         response = ""
-        token = self.token[:1] + "*" * (len(self.token) - 1)
-        logging.info(f"Token: {token}")
         logging.info(f"URL: {'***'.join(url.split('hellocapitan'))}")
+
         if self.headers is None:
             rtn = self.get_token()
             if rtn != 200:
@@ -187,11 +179,10 @@ class Capitan:
     def request_data_get(self, url):
         """Send request to Capitan, and format response."""
         response = ""
+        logging.info(f"URL: {'***'.join(url.split('hellocapitan'))}")
+
         url = self.url + url
 
-        token = self.token[:1] + "*" * (len(self.token) - 1)
-        logging.info(f"Token: {token}")
-        logging.info(f"URL: {'***'.join(url.split('hellocapitan'))}")
         if self.headers is None:
             rtn = self.get_token()
             if rtn != 200:

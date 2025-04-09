@@ -75,15 +75,15 @@ def attach_customer_data_fields(typeform_dict):
         {"id": 2, "label": "first_name", "type": "text", "required": True},
         {"id": 3, "label": "last_name", "type": "text", "required": True},
         {"id": 4, "label": "relation", "type": "text"},
-        {"id": 5, "label": "telephone", "type": "phone_number", "required": True},
+        {
+            "id": 5,
+            "label": "telephone",
+            "type": ["phone_number", "text"],
+            "required": True,
+        },
     ]
     typeform_dict["medical_information"] = [
-        {
-            "id": 1,
-            "label": "has medical conditions",
-            "type": ["choice", "yes_no", "picture_choice"],
-        },
-        {"id": 5, "label": "medical notes", "type": "text"},
+        {"id": 1, "label": "medical_notes", "type": "text"},
     ]
     typeform_dict["customer_data_fields"] = [
         {
@@ -99,7 +99,7 @@ def attach_customer_data_fields(typeform_dict):
         {"id": 6, "label": "address_street_1", "type": "text"},
         {"id": 7, "label": "address_city", "type": "text"},
         {"id": 8, "label": "address_state", "type": "text"},
-        {"id": 9, "label": "telephone", "type": "phone_number"},
+        {"id": 9, "label": "telephone", "type": ["phone_number", "text"]},
     ]
     return typeform_dict
 
@@ -157,6 +157,8 @@ def attach_fields_from_new_form(typeform_dict, hidden_fields, fields):
                 standard_fields["field_type"] = "choice"
                 typeform_dict["fields"][choice.get("id")] = standard_fields
 
+            logging.info(f"Field: {field_id} added to typeform_dict")
+
     if hidden_fields != {}:
         for field in hidden_fields:
             field_id = f"hidden-field-{field.replace('_', '-')}"
@@ -164,5 +166,6 @@ def attach_fields_from_new_form(typeform_dict, hidden_fields, fields):
             standard_fields["field_title"] = f"Hidden Field: {field.replace('_', ' ')}"
             standard_fields["field_type"] = "text"
             typeform_dict["fields"][field_id] = standard_fields
+            logging.info(f"Hidden field: {field_id} added to typeform_dict")
 
     return typeform_dict
