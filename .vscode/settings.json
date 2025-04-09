@@ -1,13 +1,12 @@
 {
     "cSpell.words": [
         "endfor",
-        "idervidual's",
         "typeform"
     ],
     "[html]": {
-        "editor.wordWrapColumn": 400
+        "editor.wordWrapColumn": 800
     },
     "editor.wordWrap": "wordWrapColumn",
-    "editor.wordWrapColumn": 120,
+    "editor.wordWrapColumn": 180,
     "debug.console.wordWrap": false
 }
