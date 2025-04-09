@@ -9,3 +9,4 @@
 /ingest_data/__pycache__
 /endpoints/__pycache__
 *.pyc
+*.pyc
