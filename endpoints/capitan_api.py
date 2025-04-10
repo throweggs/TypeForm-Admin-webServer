@@ -111,7 +111,10 @@ class Capitan:
             logging.error(f"JSONDecodeError: {rtn.text}")
             return {"status_code": 500, "error": "Invalid JSON response"}
         else:
-            response["status_code"] = status_code
+            if isinstance(response, str):
+                response = {"str": response, "status_code": status_code}
+            elif isinstance(response, dict):
+                response["status_code"] = status_code
         return response
 
     def request_data_patch(self, url, payload):

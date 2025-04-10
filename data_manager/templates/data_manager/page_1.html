@@ -113,6 +113,30 @@
                             {% if values.alert.prevent_check_in %} checked {% endif %}>
                             <label class="form-check-label" for="{{person}}_{{tag_id}}">Prevent Customer from Checking In</label>
                         </td>
+                        <td>
+                            <label for="{{person}}_color_hex">Select Alert Colour:</label>
+                            <select id="{{person}}_color_hex" name="{{person}}_color_hex" class="form-select">
+                                <option value="ff0000">Red</option>
+                                <option value="8b0000">Dark Red</option>
+                                <option value="ffa500">Orange</option>
+                                <option value="ffff00">Yellow</option>
+                                <option value="008000">Green</option>
+                                <option value="00ff00">Lime</option>
+                                <option value="00b3a7">Teal</option>
+                                <option value="0000ff">Blue</option>
+                                <option value="000080">Navy</option>
+                                <option value="7fffd4">Aquamarine</option>
+                                <option value="800080">Purple</option>
+                                <option value="dda0dd">Plum</option>
+                                <option value="ffc0cb">Pink</option>
+                                <option value="ff1493">Deep Pink</option>
+                                <option value="a52a2a">Brown</option>
+                                <option value="bdb76b">Khaki</option>
+                                <option value="ffffff">White</option>
+                                <option value="000000">Black</option>
+                                <option value="808080">Gray</option>
+                            </select>
+                        </td>
                 </tr>
             {% endfor %}
             </tbody>

@@ -19,7 +19,6 @@ def process_page_1(post_request, typeform_data):
         if person not in sorted_data:
             sorted_data[person] = {}
         sorted_data[person][typeform_fields] = value
-    print(typeform_data.get("persons"))
     for person in typeform_data.get("persons", {}):
         persons_data = sorted_data[person]
 
@@ -31,7 +30,8 @@ def process_page_1(post_request, typeform_data):
             "link_profiles": persons_data.get("link_profiles") == "on",
             "alert": {
                 "prevent_check_in": persons_data.get("prevent_check_in") == "on",
-                "text": persons_data.get("alert_text"),
+                "text": persons_data.get("alert_text", ""),
+                "color_hex": persons_data.get("color_hex", ""),
             },
             "ack_of_risk": {
                 "years": (

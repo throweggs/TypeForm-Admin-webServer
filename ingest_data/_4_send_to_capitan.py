@@ -6,6 +6,8 @@ The functions are:
     - send_emergency_info_to_capitan: Sends the emergency contact information to Capitan API.
 """
 
+from datetime import datetime
+
 from endpoints.aws_api import logging
 from endpoints.capitan_api import capitan
 
@@ -42,7 +44,10 @@ def send_multiple_customer_profiles_to_capitan(persons, typeform_data):
             person, details, customer_id, medical_information
         )
         history.append(response)
-        response = send_proficiencies_info_to_capitan(person, details, customer_id)
+        proficiencies = typeform_data.get("proficiencies", []).get("results", [])
+        response = send_proficiencies_info_to_capitan(
+            person, details, customer_id, proficiencies
+        )
         history.append(response)
         tags = typeform_data.get("tags", []).get("results", [])
         response = send_tags_info_to_capitan(person, details, customer_id, tags)
@@ -218,7 +223,9 @@ def send_medical_info_to_capitan(
     return verbose_rtn
 
 
-def send_proficiencies_info_to_capitan(person, persons_details, customer_id):
+def send_proficiencies_info_to_capitan(
+    person, persons_details, customer_id, proficiencies
+):
     """
     Args:
         person: dict - The dictionary of answers for a person.
@@ -229,19 +236,27 @@ def send_proficiencies_info_to_capitan(person, persons_details, customer_id):
         response: dict - The response status code from the Capitan API.
     """
 
-    url = capitan.url + "customers/"
+    if len(persons_details.get("proficiencies", [])) == 0:
+        logging.info(f"No Proficiencies Found for {person}")
+        return f"No Proficiencies Found for {person}"
+
     pro_ids = []
+
     for proficiency_id in persons_details.get("proficiencies", []):
         payload = {
             "expiration_years": persons_details.get("ack_of_risk", {}).get("years", 0),
-            "proficiency_id": proficiency_id,
+            "proficiency_id": str(proficiency_id),
         }
-        url = f"gym-endpoints/grant-customer-proficiency/{customer_id}/"
+        for proficiency in proficiencies:
+            if proficiency.get("id") == proficiency_id:
+                pro_ids.append(proficiency.get("name"))
+
+        url = f"{capitan.url}gym-endpoints/grant-customer-proficiency/{customer_id}/"
         response = capitan.request_data_post(url, payload)
         if response.get("status_code") in [200]:
-            pro_ids.append(proficiency_id)
+            pro_ids.append(str(proficiency_id))
 
-    verbose_rtn = f"Proficiency {' '.join(pro_ids)} Added to {person}"
+    verbose_rtn = f"Proficiencies: '{', '.join(pro_ids)}' Added to {person}"
     logging.info(verbose_rtn)
     return verbose_rtn
 
@@ -256,7 +271,12 @@ def send_tags_info_to_capitan(person, persons_details, customer_id, tags):
     Returns:
         response: dict - The response status code from the Capitan API.
     """
+    if len(persons_details.get("tags", [])) == 0:
+        logging.info(f"No Tags Found for {person}")
+        return f"No Tags Found for {person}"
+
     tag_ids = []
+
     for tag_id in persons_details.get("proficiencies", []):
         payload = {}
         for tag in tags:
@@ -266,12 +286,12 @@ def send_tags_info_to_capitan(person, persons_details, customer_id, tags):
         if not payload:
             continue
 
-        url = f"gym-endpoints/add-customer-tag/{customer_id}/"
+        url = f"{capitan.url}gym-endpoints/add-customer-tag/{customer_id}/"
         response = capitan.request_data_post(url, payload)
         if response.get("status_code") in [200]:
             tag_ids.append(tag_id)
 
-        verbose_rtn = f"Tags {' '.join(tag_ids)} Added to {person}"
+        verbose_rtn = f"Tags: '{', '.join(tag_ids)}' Added to {person}"
         logging.info(verbose_rtn)
         return verbose_rtn
 
@@ -287,21 +307,31 @@ def add_alert_to_capitan(person, persons_details, customer_id):
         response: dict - The response status code from the Capitan API.
     """
     if persons_details.get("alert", {}).get("text") is None:
-        return f"Alert {person}: No Alert To Be Created"
+        logging.info(f"Alert for {person}: No Alert To Be Created")
+        return f"Alert for {person}: No Alert To Be Created"
+
+    dur = (persons_details.get("ack_of_risk", {}).get("years", 1),)
+    if isinstance(dur, tuple):
+        dur = dur[0]
+    date_now = datetime.now()
+    expiry_date = date_now.replace(year=date_now.year + dur).strftime("%Y-%m-%d")
+
     payload = {
         "alert_text": persons_details.get("alert", {}).get("text", "Typeform Alert"),
-        "expiry_date": persons_details.get("ack_of_risk", {}).get("years", 0),
-        "color_hex": "ffa500",
+        "expiry_date": expiry_date,
+        "color_hex": persons_details.get("alert", {}).get("color_hex", "ff0000"),
         "has_alert_icon": True,
         "prevents_check_in": persons_details.get("alert", {}).get(
             "prevent_check_in", False
         ),
     }
+    print(payload)
 
-    url = f"customers/{customer_id}/alerts/"
+    url = f"{capitan.url}customers/{customer_id}/alerts/"
     response = capitan.request_data_post(url, payload)
+    print(response)
     rtn_code = response.get("status_code")
     rtn_text = response.get("error_message", "")
-    verbose_rtn = f"Alert {person}: {rtn_code} {rtn_text}"
+    verbose_rtn = f"Alert for {person}: {rtn_code}: {payload.get('alert_text')}"
     logging.info(verbose_rtn)
     return verbose_rtn
