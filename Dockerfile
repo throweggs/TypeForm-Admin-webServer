@@ -13,12 +13,22 @@ FROM base AS python-deps
 
 # Install pipenv and compilation dependencies
 RUN pip install pipenv
-RUN apt-get update && apt-get install -y --no-install-recommends gcc
+RUN apt-get update && apt-get upgrade && sudo apt-get install python3.11-dev
+RUN apt-get install -y --no-install-recommends gcc
+RUN apt-get install wkhtmltopdf
+RUN apt-get install uwsgi
+RUN apt-get install nginx
 
 # Install python dependencies in /.venv
 COPY Pipfile .
 COPY Pipfile.lock .
+
+COPY nginx.conf /etc/nginx/nginx.conf
+RUN ln -s /etc/nginx/nginx.conf /etc/nginx/sites-enabled/
+
 RUN PIPENV_VENV_IN_PROJECT=1 pipenv install --deploy
+
+
 
 
 FROM base AS runtime
@@ -42,6 +52,7 @@ RUN chown -R django_user:django_user /app && chmod -R 777 /app/db.sqlite3
 
 # Switch to the new user
 USER django_user
+
 
 EXPOSE 8080
 

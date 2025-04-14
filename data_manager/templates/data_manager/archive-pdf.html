@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load filter_templates %}
+{%block title %} Data Manager {% endblock %}
+
+
+{% block content %}
+<br>
+<div style="width: 100%" class="col card">
+    <div class="card-header">
+        <div class="row justify-content-between">
+            <div class="col-auto">
+                <h4 class="title">{{context.information.form_name}}</h4>
+                <h5 class="subtitle">Completed: {{context|get_time_now}}</h5>
+            </div>
+            <div class="col-auto">
+                <h5 class="title">Typeform_id: {{typeform_id}}</h5>
+            </div>
+        </div class="row"> 
+    </div>
+    <div class="card-body">
+        {{ }}
+        {% for key, details in context|get_pdf_questions %}
+        <div class="col card">
+            <div class="card-header">
+                <h5 class="title">{{details.label}}</h5>
+            </div>
+            <div class="card-body">
+                <ul>
+                    {% for label, values in details.fields.items %}
+                        <li>{{values.field_title}}</li>
+                        <ul>
+                            {% for choice in values.choices %}
+                                <code><li> {{choice}} </li></code>
+                            {% endfor %}
+                            {% if values.field_type != "Choice" %}
+                                <code><li>{{values.field_type}}</li></code>
+                            {% endif %}
+                        </ul>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="card-footer">
+                <p> 
+                    Proficiencies Added: <code>{{ details.proficiencies }}</code> || Tags Added: <code>{{ details.tags }}</code><br>
+                    Linked Person: <code>{{ details.link_profiles }}</code><br>
+                    Alert Text: {{details.alert|safe}}</p>
+                </div>
+        </div>
+        <br>
+        {% endfor %}
+    
+    </div>
+
+</div>
+{% endblock %}

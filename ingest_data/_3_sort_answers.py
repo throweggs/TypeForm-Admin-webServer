@@ -23,9 +23,7 @@ def sort_answers(data):
     for answer in data.get("answers", []):
         answer_type = answer.get("type", "")
         answer_id = answer.get("field", {}).get("id")
-        if answer_id is None:
-            # No point processing questions that don't have an ID
-            continue
+
         if "choice" in answer_type:
             response = {
                 "id": answer_id,

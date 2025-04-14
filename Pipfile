@@ -28,6 +28,12 @@ soupsieve = "==2.6"
 sqlparse = "==0.5.3"
 typing-extensions = "==4.12.2"
 urllib3 = "==2.3.0"
+requests-toolbelt = "*"
+pdfkit = "*"
+jinja2 = "*"
+django-wkhtmltopdf = "*"
+gunicorn = "*"
+uwsgi = "*"
 
 [dev-packages]
 

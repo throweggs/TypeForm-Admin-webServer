@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>PDF Report</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                margin: 5px;
+            }
+            h1, h2, h3 {
+                color: #333;
+            }
+            ul {
+                list-style-type: none;
+                padding-left: 10px;
+            }
+            li {
+                list-style-type: none;
+                padding-left: 10px;
+            }
+        
+            code {
+                background-color: #f4f4f4;
+                padding: 2px 4px;
+                border-radius: 4px;
+            }
+            div.tabbed {
+                text-indent: 20px;
+            }
+            
+            .card {
+                transition: 0.3s;
+                boarder-radius: 5px;
+                border: 1px solid #ccc;
+                width: 100%;
+                margin: 50px 0;
+                }
+            .container {
+                padding: 10px 10px;
+                }
+        </style>
+    </head>
+    <body>
+        <h1>{{ form_name }}</h1>
+        <h3>Completed: {{ completed_at }}<br>
+            Typeform ID: {{ typeform_id }}<br>
+            Form Expires: {{ expiry_date }}</h3>
+
+        {% for person, details in context %}
+            <div class="card">
+                <div class="container">
+                {% if details['verbose'] != "Unassigned" %}
+                    <h2 class="title">Typeform Questions assigned to {{details['verbose']}}</h2>
+                {% endif %}
+                <h2 class="subtitle">{{details.label}}: {{details['name']}} </h2>
+                <ul>
+                    {% for field in details.fields %}
+                        <li>Typeform Question: {{details.fields[field].field_title}}<li>
+                        <div class="tabbed"><code>{{details.fields[field].answer}}</code></div>
+                        <br>
+                    {% endfor %}
+                </ul>
+                {% if details['verbose'] != "Unassigned" %}
+                <p>
+                    Proficiencies Added: <code>{{ details.proficiencies }}</code>
+                    Tags Added: <code>{{ details.tags }}</code><br>
+                    Linked Person: <code>{{ details.link_profiles }}</code><br>
+                    Alert: {{details.alert|safe}}
+                </p>
+                {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+        <code>Generated on: {{ completed_at }} as an output from Typeform: <a href="https://www.typeform.com">Typeform</a></code><br>
+        <code>Integration with Capitan developed by Clive Fitzsimons.</code>
+    </body>
+</html>

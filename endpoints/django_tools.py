@@ -12,17 +12,20 @@ def delete_user(username):
     users = User.objects.all()
     logging.info(f"New list of Users: {users}")
     if users.count() <= 1:
-        logging.error("Cannot delete the last user.")
+        logging.info("Cannot delete the last user.")
         return
 
     try:
         delete_user = User.objects.get(username=username).delete()
     except User.DoesNotExist:
-        logging.error(f"User '{username}' does not exist.")
-        return
-    logging.info(f"User '{username}': '{delete_user}' deleted.")
-    users = User.objects.all()
-    logging.info(f"New list of Users: {users}")
+        logging.info(f"User '{username}' does not exist.")
+    else:
+        logging.info(f"User '{username}': '{delete_user}' deleted.")
+        users = User.objects.all()
+        logging.info(f"New list of Users: {users}")
+    finally:
+        logging.info(f"Finished Removing: User '{username}'")
+    return
 
 
 def create_user(username, password):
@@ -52,3 +55,4 @@ def create_user(username, password):
     users = User.objects.all()
 
     logging.info(f"New list of Users: {users}")
+    return

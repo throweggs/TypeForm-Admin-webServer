@@ -123,8 +123,6 @@ def attach_persons_data_fields():
             "link_profile": False,
             "alert": {"prevent_check_in": False, "text": ""},
             "ack_of_risk": {
-                "years": 0,
-                "days": 0,
                 "counts_as_aor": False,
                 "allowed_to_check_in": False,
             },

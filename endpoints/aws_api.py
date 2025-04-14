@@ -163,16 +163,16 @@ class AwsApiService:
                 Bucket=self.bucket_names[bucket_type]
             )
         except ClientError as e:
-            logging.error(e)
+            logging.info(e)
             return {}
         except NoCredentialsError as e:
-            logging.error(e)
+            logging.info(e)
             return {}
         except ParamValidationError as e:
-            logging.error(e)
+            logging.info(e)
             return {}
         except Exception as e:
-            logging.error(e)
+            logging.info(e)
             return {}
         else:
             logging.info(
@@ -332,10 +332,10 @@ class AwsApiService:
                     try:
                         self.download_file(bucket_name, file_name, location)
                     except FileNotFoundError as e:
-                        logging.error(e)
+                        logging.info(e)
                         return False
                     except Exception as e:
-                        logging.error(e)
+                        logging.info(e)
                         return False
         return True
 

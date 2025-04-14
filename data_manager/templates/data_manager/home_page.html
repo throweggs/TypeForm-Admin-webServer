@@ -74,58 +74,58 @@
     </div>
 
 
-        <div class="modal fade" id="typeform_modal" tabindex="-1" aria-labelledby="typeform modal" aria-hidden="true" style="display: none;">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <form action="{% url 'typeform_key' %}" method="post">
-                        {% csrf_token %}
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="capitan_credentials_label">TypeForm Webhook</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div>
-                            <p class="lead">Navigate to your TypeForm Project and select the form you wish to connect to Capitan.<br>
-                            Then click on Connect and select Webhooks.</p>
-                            <p class="lead">Now click on the Add a webhook button to add a new webhook or skip this first step to amend an existing webhook by clicking Edit.</p>
-                        </div>
-
-                        <div>
-                            <img src="{% static 'navigation.png' %}" alt="navigation" class="rounded mx-auto d-block" width="70%">
-                        </div>
-                        <hr>
-                        <div>
-                            <p class="lead">If you are adding a new webhook, you will be prompted to enter the URL of the webhook.<br>
-                            Copy the URL below and paste it into the Endpoint field, and save webhook.<br>
-                            <code>{{typeform_form.webhook_address }}</code></p>
-                        </div>
-                        <div>
-                            <img src="{% static 'add_webhook.png' %}" alt="navigation" class="rounded mx-auto d-block" width="30%">
-                        </div>
-                        <hr>
-                        <div>
-                            <p class="lead">Now that the webhook URL has been added, the "Typeform Secret" needs adding. This is to authenticate your data is coming from only your TypeForms.<br>
-                            On the TypeForm Connect Page click on edit, next to the URL of your webhook.</p>
-                        </div>
-                        <div>
-                            <img src="{% static 'edit_webhook.png' %}" alt="navigation" class="rounded mx-auto d-block" width="50%">
-                        </div>
-                        <hr>
-                        <div>
-                            <p class="lead">In the pop-up that appears, you will see the webhook URL that you previously enter, and below that a Secrets field.<br>
-                            Copy the alphanumeric value below and paste it into the Secret field, and save changes.<br>
-                            <code>{{ typeform_form.typeform_key }}</code></p>
-                        </div>
-                        <div>
-                            <img src="{% static 'webhook_modal.png' %}" alt="navigation" class="rounded mx-auto d-block" width="30%">
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <input class="btn btn-primary" type="submit" value="Done" onclick="javascript:window.location.reload()"></input>
-                    </div>
-                </form>
+    <div class="modal fade" id="typeform_modal" tabindex="-1" aria-labelledby="typeform modal" aria-hidden="true" style="display: none;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form action="{% url 'typeform_key' %}" method="post">
+                    {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title" id="capitan_credentials_label">TypeForm Webhook</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
+                <div class="modal-body">
+                    <div>
+                        <p class="lead">Navigate to your TypeForm Project and select the form you wish to connect to Capitan.<br>
+                        Then click on Connect and select Webhooks.</p>
+                        <p class="lead">Now click on the Add a webhook button to add a new webhook or skip this first step to amend an existing webhook by clicking Edit.</p>
+                    </div>
+
+                    <div>
+                        <img src="{% static 'png/navigation.png' %}" alt="navigation" class="rounded mx-auto d-block" width="70%">
+                    </div>
+                    <hr>
+                    <div>
+                        <p class="lead">If you are adding a new webhook, you will be prompted to enter the URL of the webhook.<br>
+                        Copy the URL below and paste it into the Endpoint field, and save webhook.<br>
+                        <code>{{typeform_form.webhook_address }}</code></p>
+                    </div>
+                    <div>
+                        <img src="{% static 'png/add_webhook.png' %}" alt="navigation" class="rounded mx-auto d-block" width="30%">
+                    </div>
+                    <hr>
+                    <div>
+                        <p class="lead">Now that the webhook URL has been added, the "Typeform Secret" needs adding. This is to authenticate your data is coming from only your TypeForms.<br>
+                        On the TypeForm Connect Page click on edit, next to the URL of your webhook.</p>
+                    </div>
+                    <div>
+                        <img src="{% static 'png/edit_webhook.png' %}" alt="navigation" class="rounded mx-auto d-block" width="50%">
+                    </div>
+                    <hr>
+                    <div>
+                        <p class="lead">In the pop-up that appears, you will see the webhook URL that you previously enter, and below that a Secrets field.<br>
+                        Copy the alphanumeric value below and paste it into the Secret field, and save changes.<br>
+                        <code>{{ typeform_form.typeform_key }}</code></p>
+                    </div>
+                    <div>
+                        <img src="{% static 'png/webhook_modal.png' %}" alt="navigation" class="rounded mx-auto d-block" width="30%">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <input class="btn btn-primary" type="submit" value="Done" onclick="javascript:window.location.reload()"></input>
+                </div>
+            </form>
             </div>
+        </div>
     </div>
 {% endblock %}

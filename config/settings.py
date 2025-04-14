@@ -9,19 +9,20 @@ https://docs.djangoproject.com/en/5.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
-
 import os
 import secrets
 import string
+import subprocess
 from pathlib import Path
 
 from endpoints.aws_api import aws_api_service as aws_api
+
 from endpoints.aws_api import logging
 
 c = string.ascii_letters + string.digits + string.punctuation
 
+
 SECRET_KEY = "".join(secrets.choice(c) for i in range(67))
-# SECRET_KEY = "django-insecure-z)j24^y=1vyjrnrs)l)s(8yq+g_ax_wz6pck3^x_80@nsdnrn4"
 
 
 # from django.contrib.auth.models import User
@@ -37,7 +38,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = True
 
 
 trusted_address = []
@@ -64,6 +65,9 @@ for each in domain_names:
 logging.info(f" Trusted Locations: {trusted_address}")
 
 
+
+
+
 ALLOWED_HOSTS = ["*"]
 CSRF_TRUSTED_ORIGINS = trusted_address
 
@@ -73,14 +77,20 @@ INSTALLED_APPS = [
     "ingest_data",
     "data_manager",
     "endpoints",
+    "wkhtmltopdf",
+    "django_bootstrap5",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "django_bootstrap5",
 ]
+
+WKHTMLTOPDF_CMD = (
+    subprocess.check_output(["which", "wkhtmltopdf"]).decode("utf-8").strip()
+)
+
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -111,7 +121,6 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = "config.wsgi.application"
-
 
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
@@ -148,27 +157,27 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = "en-gb"
 LOGIN_URL = "/admin/login/"
-LOGIN_REDIRECT_URL = "/admin/"
-TIME_ZONE = "UTC"
+LOGIN_REDIRECT_URL = "/data_manager/"
+TIME_ZONE = "Europe/London"
 APPEND_SLASH = True
 
 USE_I18N = True
 
 USE_TZ = True
 
-
 STATIC_URL = "/static/"
-
-STATICFILES_DIRS = [
-    os.path.join(BASE_DIR, "static"),
-]
+# STATICFILES_DIRS = [
+#     BASE_DIR / "static",
+# ]
+STATIC_ROOT = os.path.join(BASE_DIR, "static/")
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
-STATIC_URL = "static/"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+

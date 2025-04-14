@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from django import template
-from django.http import QueryDict
+from ingest_data._5_generate_pdf import get_pdf_questions as import_get_pdf_questions
 
 register = template.Library()
 
@@ -150,66 +150,78 @@ def filter_type_of_question(data):
 
 
 @register.filter
+def get_time_now(__):
+    return datetime.now().strftime("%c")
+
+
+
+
+@register.filter
 def get_pdf_questions(dictionary):
     """
-    Function will return the questions that have been selected to be saved to the PDF.
+    Function will return the pdf questions from the dictionary.
     Args:
-        dictionary: dict - The dictionary to sort.
+        dictionary: dict - The dictionary to extract the pdf questions from.
     Returns:
-        dict - The questions that have been selected to be saved to the PDF.
+        dict - The pdf questions extracted from the dictionary.
     """
-    date_now = datetime.now()
-    date_plus_1_year = date_now.replace(year=date_now.year + 1)
-    pdf_fields = {}
-    pdf_fields["date_completed"] = {
-        "field_title": "Date Completed",
-        "field_type": date_now.strftime("%c"),
-        "person": "",
-        "choices": [],
-    }
+    return import_get_pdf_questions(dictionary, {})
 
-    pdf_fields["form_expires"] = {
-        "field_title": "Form Expires",
-        "field_type": date_plus_1_year.strftime("%c"),
-        "person": "",
-        "choices": [],
-    }
-    pdf_fields["participant_can_check_in"] = {
-        "field_title": "Participant Can Check In",
-        "field_type": "Yes No",
-        "person": "",
-        "choices": [],
-    }
-    for field_key, field_information in dictionary.get("fields", {}).items():
-        if field_information.get("save_to_pdf") is False:
-            continue
-        field_type = field_information.get("field_type")
-        field_title = field_information.get("field_title")
-        if "choice" in field_type:
-            field_key = field_information.get("choices_question_id")
-            field_title = (
-                dictionary.get("fields", {}).get(field_key, {}).get("field_title")
-            )
-        person = field_information.get("assigned_customer_id", "")
-        persons_label = dictionary.get("persons", {}).get(person, {}).get("label")
-        if persons_label is not None:
-            person = f"{persons_label} ({person.replace('_', ' ')}): "
-        else:
-            person = "Unassigned: "
-        if pdf_fields.get(field_key) is None:
-            pdf_fields[field_key] = {
-                "field_title": field_title,
-                "field_type": field_type.replace("_", " ").title(),
-                "person": person,
-                "choices": [],
-            }
-        if "choice" in field_type:
-            pdf_fields[field_key]["choices"].append(
-                field_information.get("field_title", "")
-            )
 
-    return pdf_fields.items()
 
+@register.filter
+def return_year(value):
+    """
+    Function will return the year from the value.
+    Args:
+        value: str - The string to extract the year from.
+    Returns:
+        str - The year extracted from the string.
+    """
+    try:
+        value = int(value)
+    except ValueError:
+        return "Years"
+    else:
+        if value == 1:
+            return "Year"
+        return "Years"    
+
+@register.filter
+def get_doc_details(doc_templates, the_id):
+    """
+    Function will return the details of the document template with the matching id.
+    Args:
+        doc_templates: dict - A dictionary of document templates.
+        the_id: str - The id to match against the dictionary.
+    Returns:
+        str - The details of the document template with the matching id.
+    """
+    print(doc_templates)
+    for key, info in doc_templates.items():
+        if key in the_id:
+            return f"{info.get('type', '')}: {info.get('name', '')} (ID: {key})"
+
+
+@register.filter
+def match_ids(data_id, dict_id):
+    """
+    Function will check if the data_id matches the dict_id.
+    Args:
+        data_id: str - The id to match against the dictionary.
+        dict_id: str - The id to match against the dictionary.
+    Returns:
+        str - The id if it matches, otherwise an empty string.
+    """
+    try:
+        data_id = str(data_id)
+        dict_id = str(dict_id)
+    except Exception as e:
+        return False
+    else:
+        if data_id == dict_id:
+            return True
+    return False
 
 @register.filter
 def remove_characters(value, args):

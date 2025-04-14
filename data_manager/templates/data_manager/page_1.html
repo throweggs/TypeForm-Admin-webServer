@@ -27,22 +27,61 @@
 
     </div>
 {% endif %}
+<form id="{{id}}" action="{% url 'data_manager_pages' page=1 typeform_id=typeform_id %}" method="post" class="">
+    {% csrf_token %}
+    <input type="hidden" name="form_name" value="{{context.information.form_name}}">
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-8">
+            <h1 class="display-1">Data Manager</h1>
+            <p class="display-5">{{context.information.form_name }} - Page {{page}}</p>
+        </div>
+        <div class="col-4">
+            <br>   
+                <div class="card">
+                <div class="card-header">
+                    <div class="row">
+                        <div class="col">
+                            <h5 class="card-title">Document Template Information</h5>
+                        </div>
+                        <div class="col-auto">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#document_id_info_modal">What is this for?</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="input-group mb-3">
+                        <label class="input-group-text" for="document_template_selection">Select Document Template</label>
+                        <select class="form-select" name="capitan_document_template_id" id="document_template_selection">
+                            <option value="">Choose...</option>
+                            {% for id, doc in context.capitan_document_template_ids.items %} 
+                                <option value="{{id}}" {% if context.information.capitan_document_template_id|match_ids:id %} selected {% else %}Nope {% endif %}> {{doc.type}}: {{doc.name}}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
 
-<p class="display-2">Data Manager</p>
-<p class="display-5">{{context.information.form_name }} - Page {{page}}</p>
+                    <div class="input-group mb-3">
+                        <label class="input-group-text" for="form_expiry_years" class="form-label">Document Valid For</label>
+                        <input type="number" class="form-control" id="form_expiry_years" name="form_expiry_years" value="{% if context.information.form_expiry_years %}{{context.information.form_expiry_years}}{% endif %}">
+                        <label class="input-group-text" for="form_expiry_years">Years</label>
+                    </div> 
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 <p class="lead"> What data types and personal information are you collecting for each participant?</p>
-    <form id="{{id}}" action="{% url 'data_manager_pages' page=1 typeform_id=typeform_id %}" method="post" class="">
-        {% csrf_token %}
         <table class="table table-striped small">
             <thead>
                 <tr>
                     <th colspan="1" >#</th>
                     <th colspan="1" >Active</th>
                     <th colspan="1" >Label for Person Type</th>
-                    <th colspan="2" >AOR & Check-in Options</th>
+                    <th colspan="1" >Link Customer</th>
+                    <th colspan="1" >AOR & Check-in Options</th>
                     <th colspan="1" >Proficiencies</th>
                     <th colspan="1" >Tags</th>
-                    <th colspan="1" >Alerts</th>
+                    <th colspan="2" >Alerts</th>
                 </tr>
             </thead>
             <tbody>
@@ -59,7 +98,30 @@
                     <td colspan="1">
                         <input type="text" class="form-control" placeholder="climber, novice, etc" id="{{person}}_label" name="{{person}}_label" value="{{values.label}}">
                     </td>
-                    <td colspan="2">
+                    <td colspan="1">
+                        <label for="{{person}}_link_profiles">Select which person to link to this profile.</label>
+                        <select id="{{person}}_link_profiles" name="{{person}}_link_profiles" class="form-select">
+                            <option value="">Not Linked</option>
+                            {% for a_person, person_det in context.persons.items %}
+                                <option {% if a_person in person or not person_det.active %} 
+                                            value="" disabled
+                                        {% else %}
+                                            value="{{a_person}}" 
+                                            {% if a_person|match_ids:values.link_profiles %} 
+                                                selected
+                                            {% endif %}
+                                        {% endif%}>
+                                        {% if person_det.label %}
+                                            {{person_det.label}}
+                                        {% else %}
+                                            {{a_person}}
+                                        {% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <p>If a person is greyed out you wish to select: Activate the person, save, and then come back to this page.</p>
+                    </td>
+                    <td colspan="1">
                         <div class="col-12 form-check">
                             <input class="form-check-input" type="checkbox" id="{{person}}_counts_as_aor" name="{{person}}_counts_as_aor" {% if values.ack_of_risk.counts_as_aor %} checked {% endif %}>
                             <label class="form-check-label" for="{{person}}_counts_as_aor">This form counts as a valid A.o.R for this person.</label>
@@ -68,30 +130,19 @@
                             <input class="form-check-input" type="checkbox" id="{{person}}_allowed_to_check_in" name="{{person}}_allowed_to_check_in" {% if values.ack_of_risk.allowed_to_check_in %} checked {% endif %}>
                             <label class="form-check-label" for="{{person}}_allowed_to_check_in">This form will also allow this person to self check-in.</label>
                         </div>
-                        <div class="row">
-                            <p>For how long will the form be valid?</p>
-                            <div class="col mb-3">
-                                    <label for="{{person}}_number_of_years" class="form-label">Years</label>
-                                    <input type="number" class="form-control" id="{{person}}_number_of_years" name="{{person}}_number_of_years" value="{% if values.ack_of_risk.years > 0 %}{{values.ack_of_risk.years}}{% endif %}">
-                            </div>
-                            <div class="col mb-3">
-                                <label for="{{person}}_number_of_years" class="form-label">Days</label>
-                                <input type="number" class="form-control" id="{{person}}_number_of_days" name="{{person}}_number_of_days" value="{% if values.ack_of_risk.days > 0 %}{{values.ack_of_risk.days}}{% endif %}">
-                            </div>
-                        </div>
                     </td>
-                        <td>
-                            {% for proficiency in context.proficiencies.results %}
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" 
-                                    name="{{person}}_proficiency_{{proficiency.id}}" 
-                                    id="{{person}}_proficiency_{{proficiency.id}}" 
-                                    {{ proficiency.id|id_assigned_to_person:values.proficiencies }}>
-                                    <label class="form-check-label" for="{{person}}_proficiencies_{{proficiency.id}}">{{proficiency.name}} <small style="color: #{{proficiency.icon_color_hex}};">({{proficiency.icon_initials}})</small></label>
-                                </div>
-                            {% endfor %}
-                        </td>
-                        <td>
+                    <td colspan="1">
+                        {% for proficiency in context.proficiencies.results %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" 
+                                name="{{person}}_proficiency_{{proficiency.id}}" 
+                                id="{{person}}_proficiency_{{proficiency.id}}" 
+                                {{ proficiency.id|id_assigned_to_person:values.proficiencies }}>
+                                <label class="form-check-label" for="{{person}}_proficiencies_{{proficiency.id}}">{{proficiency.name}} <small style="color: #{{proficiency.icon_color_hex}};">({{proficiency.icon_initials}})</small></label>
+                            </div>
+                        {% endfor %}
+                    </td>
+                    <td colspan="1">
                             {% for tag in context.tags.results %}
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" 
@@ -102,40 +153,46 @@
                                 </div>
                             {% endfor %}
                         </td>
-                        <td>
-                            <input type="text" class="form-control" placeholder="Alert Text" 
-                            name="{{person}}_alert_text" 
-                            id="{{person}}_alert_text" 
-                            value="{{values.alert.text}}"><br>
-                            <input class="form-check-input" type="checkbox" 
-                            name="{{person}}_prevent_check_in" 
-                            id="{{person}}_prevent_check_in" 
-                            {% if values.alert.prevent_check_in %} checked {% endif %}>
-                            <label class="form-check-label" for="{{person}}_{{tag_id}}">Prevent Customer from Checking In</label>
-                        </td>
-                        <td>
-                            <label for="{{person}}_color_hex">Select Alert Colour:</label>
-                            <select id="{{person}}_color_hex" name="{{person}}_color_hex" class="form-select">
-                                <option value="ff0000">Red</option>
-                                <option value="8b0000">Dark Red</option>
-                                <option value="ffa500">Orange</option>
-                                <option value="ffff00">Yellow</option>
-                                <option value="008000">Green</option>
-                                <option value="00ff00">Lime</option>
-                                <option value="00b3a7">Teal</option>
-                                <option value="0000ff">Blue</option>
-                                <option value="000080">Navy</option>
-                                <option value="7fffd4">Aquamarine</option>
-                                <option value="800080">Purple</option>
-                                <option value="dda0dd">Plum</option>
-                                <option value="ffc0cb">Pink</option>
-                                <option value="ff1493">Deep Pink</option>
-                                <option value="a52a2a">Brown</option>
-                                <option value="bdb76b">Khaki</option>
-                                <option value="ffffff">White</option>
-                                <option value="000000">Black</option>
-                                <option value="808080">Gray</option>
-                            </select>
+                        <td colspan="2">
+                            <div class="row">
+                                <div class="col-12">
+                                    <input type="text" class="form-control" placeholder="Alert Text" 
+                                        name="{{person}}_alert_text" 
+                                        id="{{person}}_alert_text" 
+                                        value="{{values.alert.text}}"><br>
+                                </div>
+                                <div class="col-6">
+                                    <input class="form-check-input" type="checkbox" 
+                                        name="{{person}}_prevent_check_in" 
+                                        id="{{person}}_prevent_check_in" 
+                                        {% if values.alert.prevent_check_in %} checked {% endif %}>
+                                    <label class="form-check-label" for="{{person}}_{{tag_id}}">Prevent Customer from Checking In</label>
+                                </div>
+                                <div class="col-6">
+                                    <label for="{{person}}_color_hex">Select Alert Colour:</label>
+                                    <select id="{{person}}_color_hex" name="{{person}}_color_hex" class="form-select">
+                                        <option value="ff0000" {%if "ff0000"|match_ids:values.alert.color_hex %} selected {% endif %}>Red</option>
+                                        <option value="8b0000" {%if "8b0000"|match_ids:values.alert.color_hex %} selected {% endif %}>Dark Red</option>
+                                        <option value="ffa500" {%if "ffa500"|match_ids:values.alert.color_hex %} selected {% endif %}>Orange</option>
+                                        <option value="ffff00" {%if "ffff00"|match_ids:values.alert.color_hex %} selected {% endif %}>Yellow</option>
+                                        <option value="008000" {%if "008000"|match_ids:values.alert.color_hex %} selected {% endif %}>Green</option>
+                                        <option value="00ff00" {%if "00ff00"|match_ids:values.alert.color_hex %} selected {% endif %}>Lime</option>
+                                        <option value="00b3a7" {%if "00b3a7"|match_ids:values.alert.color_hex %} selected {% endif %}>Teal</option>
+                                        <option value="0000ff" {%if "0000ff"|match_ids:values.alert.color_hex %} selected {% endif %}>Blue</option>
+                                        <option value="000080" {%if "000080"|match_ids:values.alert.color_hex %} selected {% endif %}>Navy</option>
+                                        <option value="7fffd4" {%if "7fffd4"|match_ids:values.alert.color_hex %} selected {% endif %}>Aquamarine</option>
+                                        <option value="800080" {%if "800080"|match_ids:values.alert.color_hex %} selected {% endif %}>Purple</option>
+                                        <option value="dda0dd" {%if "dda0dd"|match_ids:values.alert.color_hex %} selected {% endif %}>Plum</option>
+                                        <option value="ffc0cb" {%if "ffc0cb"|match_ids:values.alert.color_hex %} selected {% endif %}>Pink</option>
+                                        <option value="ff1493" {%if "ff1493"|match_ids:values.alert.color_hex %} selected {% endif %}>Deep Pink</option>
+                                        <option value="a52a2a" {%if "a52a2a"|match_ids:values.alert.color_hex %} selected {% endif %}>Brown</option>
+                                        <option value="bdb76b" {%if "bdb76b"|match_ids:values.alert.color_hex %} selected {% endif %}>Khaki</option>
+                                        <option value="ffffff" {%if "ffffff"|match_ids:values.alert.color_hex %} selected {% endif %}>White</option>
+                                        <option value="000000" {%if "000000"|match_ids:values.alert.color_hex %} selected {% endif %}>Black</option>
+                                        <option value="808080" {%if "808080"|match_ids:values.alert.color_hex %} selected {% endif %}>Gray</option>
+                                    </select>
+                                </div>
+                            </div>
                         </td>
                 </tr>
             {% endfor %}
@@ -145,5 +202,23 @@
         <button type="submit" class="btn btn-primary">Save and Continue</button>
     </form>
 
+    <div class="modal fade" id="document_id_info_modal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="capitan_credentials_label">Capturing Capitan's Document ID</h5>
+                </div>
+                <div class="modal-body">
+                    <p>For a pdf to be added to Capitan, the document needs to be assigned to a pre existing document template. This template can be one you would normally use in Capitan day to day, or can be one specifically made for Typeform Forms.</p>
+                    <p> Critically, If the Document is intended to be a AOR, then the template needs to be a AOR template, for the rest it is not so important.</p>
+
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
 {% endblock %}

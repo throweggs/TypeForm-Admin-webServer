@@ -1,60 +1,103 @@
 {% extends "base.html" %}
-
+{% load filter_templates %}
 {%block title %} Data Manager {% endblock %}
 
 
 {% block content %}
-<p class="display-5">{{context.information.form_name }} - Page {{page}}</p>
+<p class="display-5">{{context.information.form_name }} - Review</p>
 
 
         <form id="{{id}}" action="{% url 'data_manager_pages' page=page typeform_id=typeform_id %}" method="post" class="">
             {% csrf_token %}
                 <div class="col card">
                     <div class="card-header">
-                        <h6>If you require linking customers together as part of the  outcome of this form. Please select the two participants that will need linking together.</h6>
+                        <h4 class="title">Review the information below to insure all is correct.</h4>
+                        <h6 class="subtitle">Any highlighted in <b class="text-danger">Red</b>, are a unlinked but required field. IE if a Customer Data field does not have a first name, Capitan will reject the create of a new profile, as fist_name is a mandatory field.</h6>
+                        <hr>
+                        <h5>Form Information</h5>
+                        <ul>
+                            <li>Form ID: <code>{{context.information.typeform_id}}</code></li>
+                            <li>Form Name: <code>{{context.information.form_name}}</code></li>
+                            <li>Document Template: <code>{{context.capitan_document_template_ids|get_doc_details:context.information.capitan_document_template_id}}</code></li>
+                            <li>Document Expires: <code>{{context.information.form_expiry_years}} {{ context.information.form_expiry_years|return_year }}</code></li>
                     </div>
                     <div class="card-body">
-                        <div class="row">
-                            <div class="col">
-                                <h6 class="card-subtitle">This Participant is the {% for relation in context.linked_customer_relation_choices %} {{relation.label}} /{% endfor %} etc </h6>
-                                <select class="form-select" name="person_a" id="person_a">
-                                    <option name="unassigned" value="unassigned">Unassigned</option>
-                                    {% for key, person in context.persons.items %}
-                                        {% if person.active %}
-                                            <option name="{{key}}" value="{{key}}" 
-                                            {%if person.linked_profile != False %} 
-                                            selected 
-                                            {% endif %}>
-                                            {{person.label|title}}
-                                            </option>
-                                        {% endif %}
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col">
-                                <h6 class="card-subtitle">of this Participant</h6>
-                                <select class="form-select" name="person_b" id="person_b">
-                                    <option name="unassigned" value="unassigned">Unassigned</option>
-                                    {% for key_b, person_b in context.persons.items %}
-                                        {% if person_b.active %}
-                                            <option name="{{key_b}}" value="{{key_b}}"            
-                                                {% for key_a, person_a in context.persons.items %}
-                                                    {% if person_a.active and person_a.linked_profile == key_b %}
-                                                        selected 
+                        {% for key, person in context.persons.items %}
+                            {% if person.active %}
+                            <div class="col card">
+                                <div class="card-header">
+                                    <h4 class="card-title">{{key|remove_characters:"_"}}: {{person.label|title}}</h4>
+                                    <h7> {% if person.link_profiles != False %} Will be linked to {{person.link_profiles|remove_characters:"_"}}: "<code>{{ person.link_profiles|get_person_label:context.persons }}</code>"{% endif %}</h7>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col">
+                                            <h5 class="title">Proficiencies to add</h5>
+                                            {% for id in person.proficiencies %}
+                                                <li>{{ context.proficiencies.results|get_name_from_list_with_id:id }}</li>
+                                            {% endfor %}
+                                            <hr>
+                                            <h5 class="title">Tags to add</h5>
+                                            {% for id in person.tags %}
+                                                <li>{{ context.tags.results|get_name_from_list_with_id:id }}</li>
+                                            {% endfor %}
+                                            <hr>
+                                            <h5 class="title">Alert to apply</h5>
+                                            {% if person.alert.text != "" %}
+                                                <li>Alert Text: "<code>{{ person.alert.text }}</code>"</li>
+                                                <li>Prevented from checking in: <code>{{ person.alert.prevent_check_in }}</code></li>
+                                            {% else %}
+                                                <li>No Alert</li>
+                                            {% endif %}
+                                            <hr>
+                                            <h5 class="title">Acknowledgement of Risk</h5>
+                                            <li>This form will create an AoR for the participant: <code>{{person.ack_of_risk.counts_as_aor}}</code></li>
+                                            <li>This participant will be allow to check-in while this form is active: <code>{{person.ack_of_risk.allowed_to_check_in}}</code></li>
+                                        </div>
+                                    <div class="col">
+                                        {% for question_key, question_values in context|sorted_fields:key %}
+                                            {% if not "pdf" in question_key %}
+                                                <h5>{{question_key|remove_characters:"_, id"}}</h5>
+                                                {% for question, value in question_values.items %}
+                                                    {% if "Mandatory" in value.assigned_question %}
+                                                        <li class="text-danger"><b>{{question|remove_characters:"_"}}</b>({{value.type|filter_type_of_question}}) {{value.assigned_question}} - Field not linked to Typeform Question. </li>
+                                                    {% else %}
+                                                        <li><b>{{question|remove_characters:"_"}}</b>({{value.type|filter_type_of_question}}): Typeform:  <code>{{value.assigned_question}}</code></li>
                                                     {% endif %}
-                                                {% endfor %}>
-                                            {{person_b.label|title}}
-                                            </option>
-                                        {% endif %}
-                                    {% endfor %}
-                                </select>
+                                                {% endfor %}
+                                                <br>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+
                             </div>
                         </div>
+                            <br>
+                            {% endif %}
+
+                        {% endfor %}
+                    <div class="col card">
+                        <div class="card-header">
+                            <h5>Unassigned Question to be saved to PDF</h5>
+                        </div>
+                        <div class="card-body">
+                            {% for key, pdf_items in context|get_pdf_questions %}
+                                {% if key in "Unassigned" %}
+                                    {% for f_key, field in pdf_items.fields.items %}
+                                        <li>{{field.field_title}}</li>
+                                        -- Question Type: <code>{{field.field_type}}</code>
+                                        <br>
+                                    {% endfor %}
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
                     </div>
                     <div class="card-footer">
                         <a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Cancel and back to the Home Page</a>
                         <a type="button" class="btn btn-secondary" href="{% url 'data_manager_pages' page=page|add:"-1" typeform_id=typeform_id %}">Cancel and back to the previous page</a>
-                        <button type="submit" class="btn btn-primary">Save and Preview Summary</button>
+                        <button type="submit" class="btn btn-primary">Save and Go Home</button>
                     </div>
                 </div>
             </div>

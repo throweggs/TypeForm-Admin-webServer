@@ -12,18 +12,18 @@ from ._3_sort_answers import sort_answers, sort_answers_into_persons
 from ._4_send_to_capitan import send_multiple_customer_profiles_to_capitan
 
 
-def process_existing_form(definition_id, data):
+def process_existing_form(typeform_id, data):
     """
     Args:
         data: dict - The data from the Typeform webhook.
-        definition_id: str - The id of the Typeform form.
+        typeform_id: str - The id of the Typeform form.
     Function:
         The function processes the data from the Typeform webhook for an existing form.
     Returns:
         Writes back to the s3 file.
     """
-    logging.info("Processing Existing Form: %s", definition_id)
-    typeform_data = aws_api.read_json_file(definition_id)
+    logging.info("Processing Existing Form: %s", typeform_id)
+    typeform_data = aws_api.read_json_file(typeform_id)
     new_data_found = False
 
     for field in data.get("definition", {}).get("fields", {}):
@@ -48,7 +48,7 @@ def process_existing_form(definition_id, data):
         )
         submitted_at = data.get("submitted_at")
         typeform_data["information"]["last_submission_at"] = submitted_at
-        aws_api.write_json_file(definition_id, typeform_data)
+        aws_api.write_json_file(typeform_id, typeform_data)
 
     submitted_at = data.get("submitted_at")
     typeform_data["information"]["last_submission_at"] = submitted_at
@@ -57,13 +57,15 @@ def process_existing_form(definition_id, data):
     persons = sort_answers_into_persons(sorted_answers, typeform_data)
     save_to_pdf = sort_answers_for_pdf(sorted_answers, typeform_data)
     save_to_pdf["submitted_at"] = submitted_at
-    history_text = send_multiple_customer_profiles_to_capitan(persons, typeform_data)
+    history_text = send_multiple_customer_profiles_to_capitan(
+        persons, typeform_data, typeform_id, sorted_answers
+    )
     # store response in the json file
     typeform_data["information"]["history"] = aws_api.insert_history_json_file(
         "Form Processed", typeform_data["information"]["history"]
     )
     typeform_data["information"]["submissions_count"] += 1
-    aws_api.write_json_file(definition_id, typeform_data)
+    aws_api.write_json_file(typeform_id, typeform_data)
     # save json to file
     logging.info("Existing form processed.")
     return
