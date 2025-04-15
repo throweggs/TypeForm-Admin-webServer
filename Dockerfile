@@ -13,22 +13,18 @@ FROM base AS python-deps
 
 # Install pipenv and compilation dependencies
 RUN pip install pipenv
-RUN apt-get update && apt-get upgrade && sudo apt-get install python3.11-dev
+RUN apt-get update && apt-get upgrade
 RUN apt-get install -y --no-install-recommends gcc
 RUN apt-get install wkhtmltopdf
 RUN apt-get install uwsgi
-RUN apt-get install nginx
 
 # Install python dependencies in /.venv
 COPY Pipfile .
 COPY Pipfile.lock .
 
-COPY nginx.conf /etc/nginx/nginx.conf
 RUN ln -s /etc/nginx/nginx.conf /etc/nginx/sites-enabled/
 
 RUN PIPENV_VENV_IN_PROJECT=1 pipenv install --deploy
-
-
 
 
 FROM base AS runtime
@@ -57,4 +53,4 @@ USER django_user
 EXPOSE 8000
 
 
-CMD ["uwsgi", "--http", ":8000", "--module", "config.wsgi"]
+CMD ["uwsgi", "--http", ":8080", "--module", "config.wsgi"]
