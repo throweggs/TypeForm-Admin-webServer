@@ -9,6 +9,7 @@ https://docs.djangoproject.com/en/5.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
+
 import os
 import secrets
 import string
@@ -16,7 +17,6 @@ import subprocess
 from pathlib import Path
 
 from endpoints.aws_api import aws_api_service as aws_api
-
 from endpoints.aws_api import logging
 
 c = string.ascii_letters + string.digits + string.punctuation
@@ -41,7 +41,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = True
 
 
-trusted_address = []
+trusted_address = ["http://localhost:8089"]
 dns_address = aws_api.get_alb_dns()
 if isinstance(dns_address, str):
     dns_address = [dns_address]
@@ -63,9 +63,6 @@ for each in domain_names:
 
 
 logging.info(f" Trusted Locations: {trusted_address}")
-
-
-
 
 
 ALLOWED_HOSTS = ["*"]
@@ -100,6 +97,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -179,5 +177,3 @@ STATIC_ROOT = os.path.join(BASE_DIR, "static/")
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-
