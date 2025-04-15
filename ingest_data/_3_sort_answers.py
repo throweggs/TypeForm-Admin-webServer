@@ -79,7 +79,9 @@ def sort_answers_into_persons(sorted_answers, typeform_data):
             ref_id = typeform_field.get(profile_endpoint)
             profile_endpoint = profile_endpoint.replace("_id", "")
 
-            if persons[assigned_person].get(profile_endpoint) is None:
+            if persons.get(assigned_person) is None:
+                persons[assigned_person] = {}
+            if persons.get(assigned_person, {}).get(profile_endpoint) is None:
                 persons[assigned_person][profile_endpoint] = {}
             persons[assigned_person][profile_endpoint][ref_id] = answer
 

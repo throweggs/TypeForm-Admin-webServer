@@ -8,13 +8,14 @@ from django.urls import reverse
 
 from data_manager.forms import CapitanLoginUpdateForm
 from endpoints.aws_api import aws_api_service as aws_api
+from endpoints.aws_api import logging
 from endpoints.capitan_api import capitan
 from endpoints.django_tools import create_user, delete_user
+from ingest_data._1_process_new_form import attach_persons_data_fields
 
 from .page_tools.home_page_tools import home_page_tools
 from .page_tools.page_1 import process_page_1
 from .page_tools.page_2 import process_page_2
-from ingest_data._1_process_new_form import attach_persons_data_fields
 
 
 def home_page(request):
@@ -56,13 +57,8 @@ def capitan_credentials(request):
                 form.cleaned_data["capitan_password"],
             )
 
-            # redirect to a new URL:
-            return HttpResponseRedirect(reverse("home_page"))
-
-    # If this is a GET (or any other method) create the default form.
-    else:
-
-        return HttpResponseBadRequest("Page not found")
+    # redirect to a new URL:
+    return HttpResponseRedirect(reverse("home_page"))
 
 
 def typeform_key(request):
@@ -75,26 +71,26 @@ def typeform_key(request):
         return HttpResponseRedirect(reverse("home_page"))
 
 
-def generate_pdf(request, typeform_id, answers=None):
-    """
-    Function will generate a PDF for the person.
-    """
-    date_now = datetime.now()
-    typeform_data = aws_api.read_json_file(typeform_id)
-    typeform_data = get_proficiencies_and_tags_and_relations(typeform_data)
+# def generate_pdf(request, typeform_id, answers=None):
+#     """
+#     Function will generate a PDF for the person.
+#     """
+#     date_now = datetime.now()
+#     typeform_data = aws_api.read_json_file(typeform_id)
+#     typeform_data = get_proficiencies_and_tags_and_relations(typeform_data)
 
-    context = {
-        "context": typeform_data,
-        "typeform_id": typeform_id,
-        "form_completed": date_now.strftime("%c"),
-    }
-    if answers is not None:
-        typeform_data["answers"] = answers
-        return render_to_string(
-            "data_manager/pdf.html",
-            {"context": typeform_data, "typeform_id": typeform_id},
-        )
-    return render(request, "data_manager/pdf.html", context=context, status=200)
+#     context = {
+#         "context": typeform_data,
+#         "typeform_id": typeform_id,
+#         "form_completed": date_now.strftime("%c"),
+#     }
+#     if answers is not None:
+#         typeform_data["answers"] = answers
+#         return render_to_string(
+#             "data_manager/pdf.html",
+#             {"context": typeform_data, "typeform_id": typeform_id},
+#         )
+#     return render(request, "data_manager/pdf.html", context=context, status=200)
 
 
 def data_manager_pages(request, typeform_id, page=1):
@@ -166,7 +162,8 @@ def data_manager_submit(request, page, typeform_id):
     if page == 2:
         typeform_data = process_page_2(post_request, typeform_data)
 
-    aws_api.write_json_file(typeform_id, typeform_data)
+    response = aws_api.write_json_file(typeform_id, typeform_data)
+    logging.info(f"Writen to File: {response}")
 
     if page < 3:
         return HttpResponseRedirect(
@@ -174,6 +171,7 @@ def data_manager_submit(request, page, typeform_id):
         )
     else:
         return HttpResponseRedirect(reverse("home_page"))
+
 
 def get_capitan_document_template_ids(typeform_data):
     """
@@ -185,12 +183,15 @@ def get_capitan_document_template_ids(typeform_data):
     response = capitan.request_data_get("document-templates/")
     results = response.get("results", [])
 
-    typeform_data['capitan_document_template_ids'] = typeform_data.get('capitan_document_template_ids', {})
+    typeform_data["capitan_document_template_ids"] = {}
     for result in results:
         result_id = result.get("id")
         if result_id is None:
             continue
-        typeform_data['capitan_document_template_ids'][result_id] = {"name": result.get("name", ""), "type": result.get("document_type", "")}
+        typeform_data["capitan_document_template_ids"][result_id] = {
+            "name": result.get("name", ""),
+            "type": result.get("document_type", ""),
+        }
 
     return typeform_data
 
@@ -202,6 +203,9 @@ def get_proficiencies_and_tags_and_relations(typeform_data):
         proficiencies: list - A list of dictionaries containing the proficiencies.
         tags: list - A list of dictionaries containing the tags.
     """
+    typeform_data["linked_customer_relation_choices"] = []
+    typeform_data["proficiencies"] = []
+    typeform_data["tags"] = []
     typeform_data["proficiencies"] = capitan.request_data_get("proficiencies/")
     typeform_data["tags"] = capitan.request_data_get("customer-tags/")
     org_config = capitan.request_data_get("organization-config/")

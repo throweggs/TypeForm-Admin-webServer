@@ -13,7 +13,6 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 import os
 import secrets
 import string
-import subprocess
 from pathlib import Path
 
 from endpoints.aws_api import aws_api_service as aws_api
@@ -38,28 +37,31 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
 
-trusted_address = ["http://localhost:8089"]
+trusted_address = ["http://localhost:8080"]
 dns_address = aws_api.get_alb_dns()
 if isinstance(dns_address, str):
     dns_address = [dns_address]
 for each in dns_address:
-    trusted_address.append(f"https://{each}")
+    if each != "":
+        trusted_address.append(f"https://{each}")
 
 eips = aws_api.get_eips()
 if isinstance(eips, str):
     eips = [eips]
 for each in eips:
-    trusted_address.append(f"https://{each}")
+    if each != "":
+        trusted_address.append(f"https://{each}")
 
 domain_names = aws_api.get_domain_names()
 
 if isinstance(domain_names, str):
     domain_names = [domain_names]
 for each in domain_names:
-    trusted_address.append(f"https://{each}:2013")
+    if each != "":
+        trusted_address.append(f"https://{each}:2013")
 
 
 logging.info(f" Trusted Locations: {trusted_address}")
@@ -70,11 +72,22 @@ CSRF_TRUSTED_ORIGINS = trusted_address
 
 # Application definition
 
+# try:
+#     WKHTMLTOPDF_CMD = (
+#         subprocess.check_output(["which", "wkhtmltopdf"]).decode("utf-8").strip()
+#     )
+# except subprocess.CalledProcessError:
+#     logging.info("Which coupd not find wkhtmltopdf")
+#     logging.info("Setting wkhtmltopdf to default")
+#     WKHTMLTOPDF_CMD = "/usr/bin/wkhtmltopdf"
+
+# print(f"wkhtmltopdf command: {WKHTMLTOPDF_CMD}")
+
+
 INSTALLED_APPS = [
     "ingest_data",
     "data_manager",
     "endpoints",
-    "wkhtmltopdf",
     "django_bootstrap5",
     "django.contrib.admin",
     "django.contrib.auth",
@@ -84,16 +97,12 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
 ]
 
-WKHTMLTOPDF_CMD = (
-    subprocess.check_output(["which", "wkhtmltopdf"]).decode("utf-8").strip()
-)
-
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
-    # "django.middleware.csrf.CsrfViewMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

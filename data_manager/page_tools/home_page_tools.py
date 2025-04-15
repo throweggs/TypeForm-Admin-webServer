@@ -6,6 +6,7 @@ from django.shortcuts import render
 
 from data_manager.forms import CapitanLoginUpdateForm, TypeformKeyUpdateForm
 from endpoints.aws_api import aws_api_service as aws_api
+from endpoints.aws_api import logging
 
 
 @login_required
@@ -15,6 +16,7 @@ def home_page_tools(request):
     """  # redirect to login page
 
     list_of_forms = {}
+    logging.info("Loading forms from S3 bucket")
     for json_object in aws_api.get_bucket_items("json"):
         filename = json_object.get("Key", "")
         if not filename.endswith(".json"):

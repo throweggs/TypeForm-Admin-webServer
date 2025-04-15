@@ -4,10 +4,6 @@ This module contains the function to save the typeform data to a json file."""
 import json
 import os
 
-from endpoints.aws_api import logging
-
-from .aws_api import aws_api_service as aws_api
-
 
 def get_fields_dict():
     """

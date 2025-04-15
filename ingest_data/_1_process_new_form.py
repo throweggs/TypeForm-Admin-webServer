@@ -122,9 +122,9 @@ def attach_persons_data_fields():
             "tags": [],
             "link_profile": False,
             "alert": {"prevent_check_in": False, "text": ""},
-            "ack_of_risk": {
-                "counts_as_aor": False,
-                "allowed_to_check_in": False,
+            "documents": {
+                "capitan_document_template_id": "",
+                "form_expiry_years": "",
             },
             "assigned_questions": {},
         }

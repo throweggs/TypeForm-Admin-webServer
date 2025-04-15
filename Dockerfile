@@ -1,56 +1,45 @@
-FROM public.ecr.aws/amazonlinux/amazonlinux:latest
-FROM python:3.12 AS base
+FROM python:3.12
 
-# Setup env
-ENV LANG=C.UTF-8
-ENV LC_ALL=C.UTF-8
+RUN apt-get update \
+    && apt-get install -y \
+        curl \
+        libxrender1 \
+        libjpeg62-turbo \
+        fontconfig \
+        libxtst6 \
+        xfonts-75dpi \
+        xfonts-base \
+        xz-utils
+
+# set work directory
+WORKDIR /usr/src/app
+
+# set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
+# install dependencies
+RUN pip3 install --upgrade pip
+COPY ./requirements.txt .
 
-FROM base AS python-deps
+RUN pip3 install -r requirements.txt
+RUN apt-get update \
+    && apt-get install -y \
+        curl \
+        libxrender1 \
+        libjpeg62-turbo \
+        fontconfig \
+        libxtst6 \
+        xfonts-75dpi \
+        xfonts-base \
+        xz-utils
+RUN apt-get install -y wkhtmltopdf 
+RUN pip3 install uwsgi
 
-
-# Install pipenv and compilation dependencies
-RUN pip install pipenv
-RUN apt-get update && apt-get upgrade
-RUN apt-get install -y --no-install-recommends gcc
-RUN apt-get install wkhtmltopdf
-RUN apt-get install uwsgi
-
-# Install python dependencies in /.venv
-COPY Pipfile .
-COPY Pipfile.lock .
-
-RUN ln -s /etc/nginx/nginx.conf /etc/nginx/sites-enabled/
-
-RUN PIPENV_VENV_IN_PROJECT=1 pipenv install --deploy
-
-
-FROM base AS runtime
-
-# Copy virtual env from python-deps stage
-COPY --from=python-deps /.venv /.venv
-ENV PATH="/.venv/bin:$PATH"
-
-WORKDIR /app
-
+# copy project
 COPY . .
 
-# Create a non-root user (recommended for security)
-RUN useradd -m django_user
+EXPOSE 8080
 
-# Ensure the database file and directory exist
-RUN mkdir -p /app/db && touch /app/db.sqlite3
-
-# Grant ownership to the new user
-RUN chown -R django_user:django_user /app && chmod -R 777 /app/db.sqlite3
-
-# Switch to the new user
-USER django_user
-
-
-EXPOSE 8000
-
-
-CMD ["uwsgi", "--http", ":8080", "--module", "config.wsgi"]
+# CMD ["python3", "manage.py", "runserver", "0.0.0.0:8080"]
+CMD ["uwsgi", "--http", "0.0.0.0:8080", "--module", "config.wsgi"]

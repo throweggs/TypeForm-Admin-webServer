@@ -28,31 +28,38 @@ def send_multiple_customer_profiles_to_capitan(
     history = []
     timestamp = datetime.now()
     customer_data_fields = typeform_data.get("customer_data_fields", [])
-    capitan_document_template_id = int(typeform_data.get("information", {}).get("capitan_document_template_id", None))
-
-    dur = int(typeform_data.get("information", {}).get("form_expiry_years", None))
-    if dur is not None:
-        expiration_date = timestamp.replace(year=timestamp.year + dur).astimezone().strftime("%Y-%m-%d")
-    else:
-        expiration_date = None
-
-    response = generate_pdf_file(
-        typeform_data,
-        capitan_document_template_id,
-        sorted_answers,
-        timestamp,
-        expiration_date,
-        )
-    history.append(response)
-    print(sorted_answers)
-
-
-    path_to_pdf_file = response.get("path_to_pdf_file", None)   
 
     persons_customer_ids = {}
     link_customers = {}
 
     for person, details in persons.items():
+        if not details.get("active", False):
+            continue
+        logging.info(f"Processing {details.get('label', person)}")
+        capitan_document_template_id = int(
+            details.get("documents", {}).get("capitan_document_template_id", "0")
+        )
+        dur = int(details.get("documents", {}).get("form_expiry_years", None))
+        if dur is not None:
+            expiration_date = (
+                timestamp.replace(year=timestamp.year + dur)
+                .astimezone()
+                .strftime("%Y-%m-%d")
+            )
+        else:
+            expiration_date = None
+
+        response = generate_pdf_file(
+            typeform_data,
+            typeform_id,
+            sorted_answers,
+            timestamp,
+            expiration_date,
+        )
+        history.append(response)
+
+        path_to_pdf_file = response.get("path_to_pdf_file", None)
+
         response, customer_id = send_profile_info_to_capitan(
             person, details, customer_data_fields
         )
@@ -91,7 +98,6 @@ def send_multiple_customer_profiles_to_capitan(
         response = add_alert_to_capitan(person, details, customer_id, expiration_date)
         history.append(response)
 
-
         response = capitan.upload_pdf(
             path_to_pdf_file,
             capitan_document_template_id,
@@ -100,13 +106,15 @@ def send_multiple_customer_profiles_to_capitan(
             expiration_date,
         )
         history.append(response)
-    
+
     for person, to_link in link_customers.items():
         if to_link in persons_customer_ids:
             customer_id = persons_customer_ids[person]
             to_link_customer_id = persons_customer_ids[to_link]
             fields = typeform_data.get("fields", [])
-            response = link_customer(person, customer_id, to_link_customer_id, fields, sorted_answers)
+            response = link_customer(
+                person, customer_id, to_link_customer_id, fields, sorted_answers
+            )
             history.append(response)
 
 
@@ -353,7 +361,7 @@ def send_tags_info_to_capitan(person, persons_details, customer_id, tags):
 
 def link_customer(person, customer_id, link_to_customer_id, questions, answers):
     """
-    Args: 
+    Args:
         customer_id: str - The id of the customer to link to.
         link_to_customer_id: str - The id of the customer to link to.
         questions: dict - The dictionary of questions (typeform_data.fields)
@@ -371,7 +379,7 @@ def link_customer(person, customer_id, link_to_customer_id, questions, answers):
     print(person, customer_id, link_to_customer_id)
     for key, question in questions.items():
         if question.get("linked_customer_relation_choices_id", "") != "":
-            question_id = question.get("choices_question_id","")
+            question_id = question.get("choices_question_id", "")
             if question_id != "":
                 break
     for key, info in answers.items():
@@ -385,14 +393,13 @@ def link_customer(person, customer_id, link_to_customer_id, questions, answers):
             relation = question.get("linked_customer_relation_choices_id", "")
             if relation != "":
                 break
-        
-        
+
     print(question_id, relation)
 
     if relation == "" or link_to_customer_id == "":
         logging.info(f"Link Customer for {person}: No Relation Found")
         return f"Link Customer for {person}: No Relation Found"
-    url = f"{capitan.url}customers/{customer_id}/relations/" 
+    url = f"{capitan.url}customers/{customer_id}/relations/"
     payload = {
         "relation": relation,
         "related_customer_id": int(link_to_customer_id),
@@ -402,11 +409,11 @@ def link_customer(person, customer_id, link_to_customer_id, questions, answers):
 
     response = capitan.request_data_post(url, payload)
     rtn_code = response.get("status_code")
-    verbose_rtn = f"Link Customer for {person}: {rtn_code}: {relation} to {link_to_customer_id}"
+    verbose_rtn = (
+        f"Link Customer for {person}: {rtn_code}: {relation} to {link_to_customer_id}"
+    )
     logging.info(verbose_rtn)
     return verbose_rtn
-
-
 
 
 def add_alert_to_capitan(person, persons_details, customer_id, expiration_date):

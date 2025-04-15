@@ -12,13 +12,8 @@ def process_page_1(post_request, typeform_data):
     The post_request data is first sorted into a dictionary of persons (sorted_data). Then iterates through the typeform_data  of each person, replacing respective typeform_data vales with new values from the sorted_data, or clearing unassigned values.
     """
     sorted_data = {}
-    typeform_data['information']["capitan_document_template_id"] = post_request.get('capitan_document_template_id', "")
-    typeform_data['information']["form_expiry_years"] = post_request.get('form_expiry_years', None)
 
     for key, value in post_request.items():
-        if key == "capitan_document_template_id" or key == "form_expiry_years":
-            continue
-        print(key, value)
         person = "_".join(key.split("_")[0:2])
         typeform_fields = "_".join(key.split("_")[2:])
         if person not in sorted_data:
@@ -41,12 +36,13 @@ def process_page_1(post_request, typeform_data):
                 "text": persons_data.get("alert_text", ""),
                 "color_hex": persons_data.get("color_hex", ""),
             },
-            "ack_of_risk": {
-                "counts_as_aor": persons_data.get("counts_as_aor") == "on",
-                "allowed_to_check_in": persons_data.get("allowed_to_check_in") == "on",
+            "documents": {
+                "capitan_document_template_id": persons_data.get(
+                    "capitan_document_template_id", ""
+                ),
+                "form_expiry_years": persons_data.get("form_expiry_years", ""),
             },
         }
-        print(persons_data)
         for key, __ in persons_data.items():
             if "proficiency" in key:
                 pro_id = int(key.split("_")[1])
@@ -54,4 +50,12 @@ def process_page_1(post_request, typeform_data):
             elif "tag" in key:
                 tag_id = int(key.split("_")[1])
                 typeform_data["persons"][person]["tags"].append(tag_id)
+    already_a_linked_person = False
+    for person in typeform_data.get("persons", {}):
+        if already_a_linked_person:
+            typeform_data["persons"][person]["link_profiles"] = ""
+            continue
+        if typeform_data["persons"][person]["link_profiles"] != "":
+            already_a_linked_person = True
+            continue
     return typeform_data

@@ -1,6 +1,7 @@
 #!/bin/bash
 aws ecr get-login-password --region eu-west-2 | docker login --username AWS --password-stdin 905418435367.dkr.ecr.eu-west-2.amazonaws.com
-docker buildx build --platform linux/amd64,linux/arm64 -t typeform_webserver .
+# docker buildx build --platform linux/amd64 -t typeform_webserver .
+docker buildx build --platform linux/arm64 -t typeform_webserver .
 docker tag typeform_webserver:latest 905418435367.dkr.ecr.eu-west-2.amazonaws.com/typeform_webserver:latest
 docker push 905418435367.dkr.ecr.eu-west-2.amazonaws.com/typeform_webserver:latest
 

@@ -32,6 +32,9 @@ def create_user(username, password):
     """
     Create a user if it does not exist.
     """
+    if username in ["_", ""] or password in ["_", ""]:
+        logging.info("Username or password is empty.")
+        return
     users = User.objects.all()
     if aws_api.capitan_username not in [user.username for user in users]:
         User.objects.create_superuser(

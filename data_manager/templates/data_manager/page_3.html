@@ -18,8 +18,6 @@
                         <ul>
                             <li>Form ID: <code>{{context.information.typeform_id}}</code></li>
                             <li>Form Name: <code>{{context.information.form_name}}</code></li>
-                            <li>Document Template: <code>{{context.capitan_document_template_ids|get_doc_details:context.information.capitan_document_template_id}}</code></li>
-                            <li>Document Expires: <code>{{context.information.form_expiry_years}} {{ context.information.form_expiry_years|return_year }}</code></li>
                     </div>
                     <div class="card-body">
                         {% for key, person in context.persons.items %}
@@ -50,9 +48,10 @@
                                                 <li>No Alert</li>
                                             {% endif %}
                                             <hr>
-                                            <h5 class="title">Acknowledgement of Risk</h5>
-                                            <li>This form will create an AoR for the participant: <code>{{person.ack_of_risk.counts_as_aor}}</code></li>
-                                            <li>This participant will be allow to check-in while this form is active: <code>{{person.ack_of_risk.allowed_to_check_in}}</code></li>
+                                            <h5 class="title">Document Template & Expiry</h5>
+                                            <li>Document Template: <code>{{context.capitan_document_template_ids|get_doc_name_and_type:person.documents.capitan_document_template_id}}</code></li>
+                                            <li>Document & Proficiencies Expiry: <code>{{person.documents.form_expiry_years}}</code> Years</li>
+                                            
                                         </div>
                                     <div class="col">
                                         {% for question_key, question_values in context|sorted_fields:key %}

@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from django import template
+
 from ingest_data._5_generate_pdf import get_pdf_questions as import_get_pdf_questions
 
 register = template.Library()
@@ -154,8 +155,6 @@ def get_time_now(__):
     return datetime.now().strftime("%c")
 
 
-
-
 @register.filter
 def get_pdf_questions(dictionary):
     """
@@ -166,7 +165,6 @@ def get_pdf_questions(dictionary):
         dict - The pdf questions extracted from the dictionary.
     """
     return import_get_pdf_questions(dictionary, {})
-
 
 
 @register.filter
@@ -185,7 +183,8 @@ def return_year(value):
     else:
         if value == 1:
             return "Year"
-        return "Years"    
+        return "Years"
+
 
 @register.filter
 def get_doc_details(doc_templates, the_id):
@@ -223,6 +222,7 @@ def match_ids(data_id, dict_id):
             return True
     return False
 
+
 @register.filter
 def remove_characters(value, args):
     """
@@ -252,7 +252,7 @@ def get_item_from_dict(dictionary, key):
 
 
 @register.filter
-def get_name_from_list_with_id(dictionary, key):
+def get_name_from_list_with_id(items, key):
     """
     Function will iterate through a list of objects and return the value of the name field, which matches the id
     Args:
@@ -261,9 +261,32 @@ def get_name_from_list_with_id(dictionary, key):
     Returns:
         str - The name of the object with the matching id.
     """
-    for item in dictionary:
-        if item.get("id", {}) == key:
-            return item.get("name", "")
+    if isinstance(items, list):
+        for item in items:
+            if item.get("id", {}) == key:
+                return item.get("name", "")
+
+    if isinstance(items, dict):
+        for item_id, value in items.items():
+            if item_id == key:
+                return value.get("name", "")
+
+
+@register.filter
+def get_doc_name_and_type(items, key):
+    """
+    Function will iterate through a list of objects and return the value of the name field, which matches the id
+    Args:
+        dictionary: list - A list of dictionaries. (Tags or Proficiencies)
+        key: str - The id to match against the dictionary.
+    Returns:
+        str - The name of the object with the matching id.
+    """
+
+    if isinstance(items, dict):
+        for item_id, value in items.items():
+            if item_id == key:
+                return f'{value.get("type", "")}: {value.get("name", "")}'
 
 
 @register.filter
@@ -278,11 +301,15 @@ def get_person_label(person_id, person_dict):
     """
     if isinstance(person_id, int):
         person_id = f"person_{str(person_id)}"
-    return person_dict.get(person_id, {}).get("label", "None").title()
+    persons_dict = person_dict.get(person_id, {})
+    if persons_dict.get("active") is False or persons_dict.get("label") is None:
+        return ""
+    label = persons_dict.get("label", "")
+    return label.title()
 
 
 @register.filter
-def id_assigned_to_person(data_id, person_list):
+def id_assigned_to_person(person_list, data_id):
     if data_id in person_list:
         return "checked"
     return ""

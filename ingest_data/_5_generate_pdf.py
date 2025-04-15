@@ -1,8 +1,10 @@
 import os
+import subprocess
 from datetime import datetime
 
 import pdfkit
 from jinja2 import Environment, FileSystemLoader
+
 from endpoints.aws_api import logging
 
 
@@ -68,9 +70,9 @@ def get_pdf_questions(dictionary, answers):
             )
         else:
             persons_data["alert"] = "None"
-        val = data.get("ack_of_risk", "")
-        persons_data["ack_of_risk"] = (
-            f"Expires In: {val.get('years', 0)} Years. Counts as AOR: {val.get('counts_as_aor', False)}. Allowed to check in: {val.get('allowed_to_check_in', False)}"
+        val = data.get("documents", "")
+        persons_data["documents"] = (
+            f"Document: {val.get('capitan_document_template_id', 'Not Set')}. Expires In: {val.get('form_expiry_years', 'Not Set')} Years."
         )
         duration = val.get("years", 0)
         date_plus_duration = date_now.replace(year=date_now.year + duration)
@@ -95,6 +97,7 @@ def get_pdf_questions(dictionary, answers):
         pdf_fields[person]["verbose"] = person.replace("_", " ").title()
 
         if "name" in field_title.lower():
+            pdf_fields[person]["name"] = {"first_name": "", "last_name": ""}
             if "first" in field_title.lower() or "given" in field_title.lower():
                 pdf_fields[person]["name"]["first_name"] = answers.get(
                     field_key, {}
@@ -113,18 +116,23 @@ def get_pdf_questions(dictionary, answers):
         ):
             if field_type == "choice":
                 field_key = field_information.get("choices_question_id", "")
-                field_title = dictionary.get("fields", {}).get(field_key, {}).get("field_title", "")
+                field_title = (
+                    dictionary.get("fields", {})
+                    .get(field_key, {})
+                    .get("field_title", "")
+                )
                 if "{{" in field_title:
                     try:
                         template_field = field_title.split("{{")[1].split("}}")[0]
                     except IndexError:
                         continue
                     else:
-                        field_name = template_field.replace("hidden:", "hidden-field-").replace("_", "-")
+                        field_name = template_field.replace(
+                            "hidden:", "hidden-field-"
+                        ).replace("_", "-")
                         field_answer = answers.get(field_name, {}).get("answer", "")
                         template_field = "{{" + template_field + "}}"
                         field_title = field_title.replace(template_field, field_answer)
-
 
             pdf_fields[person]["fields"][field_key] = {
                 "field_title": field_title.title()
@@ -139,7 +147,6 @@ def get_pdf_questions(dictionary, answers):
         l = data.get("name", {}).get("last_name", "")
         name = f"{f} {l}".title()
         pdf_fields[person]["name"] = name
-
 
     if pdf_fields.get("Unassigned", {}).get("fields", {}) == {}:
         del pdf_fields["Unassigned"]
@@ -190,18 +197,34 @@ def generate_pdf_file(typeform_data, typeform_id, answers, timestamp, expiry_dat
         answers=answers,
         form_name=typeform_data.get("information", {}).get("form_name", ""),
     )
-
+    path_wkhtmltopdf = ""
     try:
-        pdfkit.from_string(rendered_html, file_name, options=options)
+        path_wkhtmltopdf = (
+            subprocess.check_output(["which", "wkhtmltopdf"]).decode("utf-8").strip()
+        )
+    except subprocess.CalledProcessError:
+        logging.info("Which could not find wkhtmltopdf")
+        logging.info("Setting wkhtmltopdf to default")
+        path_wkhtmltopdf = "/usr/bin/wkhtmltopdf"
     except OSError as e:
         logging.error(
             "OSError: %s",
             e,
         )
+    if path_wkhtmltopdf != "":
+        logging.info("wkhtmltopdf found: %s", path_wkhtmltopdf)
 
-        return {"status_code": 400, "error": str(e)}
-    
-    path_to_pdf_file = os.path.join(
-        par_dir, file_name)
+    config = pdfkit.configuration(wkhtmltopdf=path_wkhtmltopdf)
+    try:
+        logging.info("Rendering PDF file: %s%s", par_dir, file_name)
+        pdfkit.from_string(
+            rendered_html, file_name, options=options, configuration=config
+        )
+    except OSError as e:
+        logging.error(
+            "Generate PDF OSError: %s",
+            e,
+        )
+
+    path_to_pdf_file = os.path.join(par_dir, file_name)
     return {"status_code": 200, "path_to_pdf_file": path_to_pdf_file}
-
