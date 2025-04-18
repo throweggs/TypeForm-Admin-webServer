@@ -22,11 +22,6 @@
                     <div class="card-header">
                         <h4 class="title">Review the information below to insure all is correct.</h4>
                         <h6 class="subtitle">Any highlighted in <b class="text-danger">Red</b>, are a unlinked but required field. IE if a Customer Data field does not have a first name, Capitan will reject the create of a new profile, as fist_name is a mandatory field.</h6>
-                        <hr>
-                        <h5>Form Information</h5>
-                        <ul>
-                            <li>Form ID: <code>{{context.information.typeform_id}}</code></li>
-                            <li>Form Name: <code>{{context.information.form_name}}</code></li>
                     </div>
                     <div class="card-body">
                         {% for key, person in context.persons.items %}{% if person.active %}
@@ -36,7 +31,6 @@
                                     <div class="row">
                                         <div class="col">
                                             <h4 class="card-title">{{key|remove_characters:"_"}}: {{person.label|title}}</h4>
-                                            <h7> {% if person.link_profiles != False %} Will be linked to: "<code>{% find_linked_profiles dictionary=context.link_profiles person_id=key %}</code>"{% endif %}</h7>
                                         </div>
                                         <div class="col">
                                             <br>
@@ -48,6 +42,10 @@
                                 <div class="card-body">
                                     <div class="row">
                                         <div class="col">
+                                            <h5 class="title">Linked Profiles</h5>
+                                                <li>Will be linked to: <code>{% find_linked_profiles dictionary=context.link_profiles person_id=key %}</code></li>
+    
+                                            <hr>
                                             <h5 class="title">Proficiencies to add</h5>
                                             {% for id in person.proficiencies %}
                                                 <li>{{ context.proficiencies.results|get_name_from_list_with_id:id }}</li>
@@ -103,7 +101,7 @@
                             {% for data_set, values in context|sorted_fields:"unassigned" %}
                                     {% if data_set == "unassigned_field" %}
                                         {% for key, line in values.items %}
-                                            <li><b>{{line.capitan_data_set_label|remove_characters:"_"}}</b>({{line.type|filter_type_of_question}})  <code>{{line.typeform_field_title}}</code></li>
+                                            <li><code>{{line.typeform_field_title}}</code></li>
                                         {% endfor %}
                                     {% endif %}
                             {% endfor %}

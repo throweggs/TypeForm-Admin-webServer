@@ -7,6 +7,7 @@ from ingest_data._5_generate_pdf import get_pdf_questions as import_get_pdf_ques
 register = template.Library()
 
 
+# sorted_fields_function
 def add_fields_to_persons(fields):
     """
     Function will add the fields to the persons_data dictionary.
@@ -30,20 +31,7 @@ def add_fields_to_persons(fields):
     return persons_data
 
 
-@register.filter
-def split_string(the_string, split_val):
-    """
-    Function will split the string into a list of strings.
-    Args:
-        string: str - The string to split.
-    Returns:
-        list - The list of strings.
-    """
-    if isinstance(the_string, str):
-        return the_string.split(split_val)
-    return the_string
-
-
+# sorted_fields_function
 def assign_dicts_to_json_fields(dictionary):
     """
     Function will assign the dictionaries to the json fields.
@@ -62,6 +50,7 @@ def assign_dicts_to_json_fields(dictionary):
     }
 
 
+# sorted_fields_function
 def get_field_title(dictionary, typeform_field, choices_question_id):
     """
     Function will get the field title from the dictionary.
@@ -86,6 +75,7 @@ def get_field_title(dictionary, typeform_field, choices_question_id):
     return field_title
 
 
+# sorted_fields_function
 def get_entrypoint_details(capitan_data_sets, typeform_field):
     """
     Function will get the field key from the dictionary.
@@ -116,23 +106,58 @@ def get_entrypoint_details(capitan_data_sets, typeform_field):
     return field_name, capitan_data_set
 
 
-@register.filter
-def sorted_fields(dictionary, person):
+# sorted_fields_function
+def add_required_fields_to_persons(person_id, persons_data, capitan_key_data_fields):
     """
-    Function will sort the dictionary by the person the question is assigned to.
+    Function will add the required fields to the persons_data dictionary,
+    if the Capitan dataset already has some fields assigned to it.
     Args:
-        dictionary: dict - The dictionary to sort.
+        person_id: str - The id of the person to add the required fields to.
+        persons_data: dict - The dictionary of persons data.
+        capitan_key_data_fields: dict - The dictionary of capitan key data fields.
     Returns:
-        dict - The sorted dictionary.
+        dict - The persons_data dictionary with the required fields added.
     """
+    for data in persons_data.values():
+        for entrypoint_name, capitan_data_set in data.items():
+            if entrypoint_name == "unassigned_field":
+                continue
+            if capitan_data_set == {}:
+                continue
 
-    # setup the capitan_key_data_fields dictionary
-    capitan_key_data_fields = assign_dicts_to_json_fields(dictionary)
+            for value in capitan_key_data_fields.get(entrypoint_name, {}):
+                capitan_data_set_label = value.get("label", "No Label")
+                field_type = value.get("type", "")
+                if isinstance(field_type, list):
+                    field_type = " ".join(field_type)
+                if (
+                    value.get("required", False) is True
+                    and data[entrypoint_name].get(value.get("label", "")) is ""
+                    and persons_data[person_id][entrypoint_name].get(
+                        capitan_data_set_label
+                    )
+                    is None
+                ):
+                    persons_data[person_id][entrypoint_name][capitan_data_set_label] = {
+                        "typeform_field_title": "Required Field",
+                        "type": field_type,
+                        "capitan_data_set_label": capitan_data_set_label,
+                        "required": True,
+                    }
+    return persons_data
 
-    # setup the persons_data dictionary
-    persons_data = add_fields_to_persons(capitan_key_data_fields)
 
-    # loop through the fields and add them to the persons_data dictionary, if they are assigned to a person
+# sorted_fields_function
+def get_fields_dict(dictionary, capitan_key_data_fields, persons_data):
+    """
+    Function will get the fields from the dictionary.
+    Args:
+        dictionary: dict - The dictionary to get the fields from.
+        capitan_key_data_fields: dict - The dictionary of capitan key data fields.
+        persons_data: dict - The dictionary of persons data.
+    Returns:
+        dict - The dictionary of fields.
+    """
     for typeform_field in dictionary.get("fields", {}).values():
         person_id = typeform_field.get("assigned_customer_id", "")
         if person_id == "" and typeform_field.get("save_to_pdf"):
@@ -162,36 +187,50 @@ def sorted_fields(dictionary, person):
             ),
             "required": False,
         }
-    for data in persons_data.values():
-        for entrypoint_name, capitan_data_set in data.items():
-            if entrypoint_name == "unassigned_field":
-                continue
-            if capitan_data_set == {}:
-                continue
+    return persons_data
 
-            for value in capitan_key_data_fields.get(entrypoint_name, {}):
-                capitan_data_set_label = value.get("label", "No Label")
-                field_type = value.get("type", "")
-                if isinstance(field_type, list):
-                    field_type = " ".join(field_type)
-                if (
-                    value.get("required", False) is True
-                    and data[entrypoint_name].get(value.get("label", "")) is ""
-                    and persons_data[person_id][entrypoint_name].get(
-                        capitan_data_set_label
-                    )
-                    is None
-                ):
-                    persons_data[person_id][entrypoint_name][capitan_data_set_label] = {
-                        "typeform_field_title": "Required Field",
-                        "type": field_type,
-                        "capitan_data_set_label": capitan_data_set_label,
-                        "required": True,
-                    }
 
-                # check if the field is required
+@register.filter
+def sorted_fields(dictionary, person):
+    """
+    Function will sort the dictionary by the person the question is assigned to.
+    Args:
+        dictionary: dict - The dictionary to sort.
+    Returns:
+        dict - The sorted dictionary.
+    """
+
+    # setup the capitan_key_data_fields dictionary
+    capitan_key_data_fields = assign_dicts_to_json_fields(dictionary)
+
+    # setup the persons_data dictionary
+    persons_data = add_fields_to_persons(capitan_key_data_fields)
+
+    # loop through the fields and add them to the persons_data dictionary, if they are assigned to a person
+    persons_data = get_fields_dict(dictionary, capitan_key_data_fields, persons_data)
+
+    # now add in any required fields to partial datasets
+    for person_id in persons_data:
+        # add in any required fields to partial datasets
+        persons_data = add_required_fields_to_persons(
+            person_id, persons_data, capitan_key_data_fields
+        )
 
     return persons_data[person].items()
+
+
+@register.filter
+def split_string(the_string, split_val):
+    """
+    Function will split the string into a list of strings.
+    Args:
+        string: str - The string to split.
+    Returns:
+        list - The list of strings.
+    """
+    if isinstance(the_string, str):
+        return the_string.split(split_val)
+    return the_string
 
 
 @register.filter
@@ -472,5 +511,9 @@ def find_linked_profiles(**kwargs):
             if line.get("person") == person_id:
                 the_persons = line.get("link", "")
                 linked_persons.append(the_persons.replace("_", " ").title())
-                return " ".join(linked_persons)
+            if line.get("link") == person_id:
+                the_persons = line.get("person", "")
+                linked_persons.append(the_persons.replace("_", " ").title())
+        if len(linked_persons) > 0:
+            return ", ".join(linked_persons)
     return ""
