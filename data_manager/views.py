@@ -45,7 +45,7 @@ def data_manager_pages(request, typeform_id, page):
         return return_data_manager_page(request, context, page)
 
 
-# @login_required
+@login_required
 def return_data_manager_page(request, context, page):
     """
     If logged in will return the correct page of the form.
