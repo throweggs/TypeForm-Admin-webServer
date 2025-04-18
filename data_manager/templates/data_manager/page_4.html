@@ -75,6 +75,7 @@
 
                                         {% for data_set, values in context|sorted_fields:key %}
                                                 <h5>{{data_set|remove_characters:"_, id"}}</h5>
+                                                {% if values|length == 0 %} <p>No typeform questions assigned to this data field.</p> {% endif %}
                                                 {% for key, line in values.items %}
                                                     {% if values.required %}
                                                         <li class="text-danger"><b>{{line.capitan_data_set_label|remove_characters:"_"}}</b> ({{line.type|filter_type_of_question}}) {{line.typeform_field_title}}: <code>Field not linked to Typeform Question.</code></li>

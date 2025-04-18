@@ -176,7 +176,7 @@ def sorted_fields(dictionary, person):
                     field_type = " ".join(field_type)
                 if (
                     value.get("required", False) is True
-                    and data[entrypoint_name].get(value.get("label", "")) is None
+                    and data[entrypoint_name].get(value.get("label", "")) is ""
                     and persons_data[person_id][entrypoint_name].get(
                         capitan_data_set_label
                     )
