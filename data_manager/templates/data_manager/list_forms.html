@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% load static %}
+{% load filter_templates %}
+
+
+{%block page_title %} Data Manager {% endblock %}
+
+
+
+{% block content %}
+    <br>
+    <div class="row align-items-start">
+        <div class="col">
+            <h1 class="display-1">Data Manager</h1>
+            <p class="display-5">All Forms</p>
+        </div>
+        <div class="col-auto float-end">
+            <br>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#capitan_credentials">
+                Capitan Credentials
+            </button>
+            <br>
+            <br>
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#typeform_modal">
+                Typeform Webhook
+            </button>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Form ID</th>
+                <th scope="col">Form Name</th>
+                <th scope="col">Created Date</th>
+                <th scope="col">Modified Date</th>
+                <th scope="col">Last Submission Date</th>
+                <th scope="col">Submission Count</th>
+                <th scope="col">History</th>
+                <th scope="col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for typeform_id, values in list_of_forms.items %}
+            <tr>
+                <th scope="row">{{typeform_id}}</th>
+                <td><a href="{% url 'data_manager_pages' typeform_id=typeform_id page=1 %}"> {{values.form_name }} </a></td>
+                <td>{{values.created_at}}</td>
+                <td>{{values.last_modified_at}}</td>
+                <td>{{values.last_submission_at}}</td>
+                <td>{{values.submissions}}</td>
+                <td><a type="button" class="btn btn-info btn-sm" href="{% url 'data_manager_history' typeform_id=typeform_id %}">History</a></td>
+                <td><a type="button" class="btn btn-danger btn-sm" href="{% url 'remove_form' typeform_id=typeform_id check="check" form_name=values|get_form_name %}">Remove</a></td>
+            </tr>
+            {% endfor %}
+
+        </tbody>
+    </table>
+
+    <!-- Modal -->
+    <div class="modal fade" id="capitan_credentials" tabindex="-1" aria-labelledby="capitan credentials" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{% url 'capitan_credentials' %}" method="post">
+                    {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title" id="capitan_credentials_label">Capitan Credentials</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>To allow Typeform data to be passed to Capitan, you need to enter the login details for a Capitan below. <br>
+                    {{ capitan_form }}
+                </div>
+                <div class="modal-footer">
+                    <p><i>On saving you will be redirected to the login page, to enter your new details.</i></p>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <input class="btn btn-primary" type="submit" value="Save"></input>
+                </div>
+            </form>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="modal fade" id="typeform_modal" tabindex="-1" aria-labelledby="typeform modal" aria-hidden="true" style="display: none;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form action="{% url 'typeform_key' %}" method="post">
+                    {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title" id="capitan_credentials_label">TypeForm Webhook</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+
+                    <p class="lead">Navigate to your TypeForm Workspace, and to where the list of forms is shown. In the row of the form you wish to integrate, click on the three dots on the right most side of the row.<br>
+                    Then click on Workflows.</p>
+                    <img src="{% static 'png/form-options-workflow.png' %}" alt="navigation" class="rounded mx-auto d-block" width="90%">
+                    <hr>
+                    <p class="lead">On the right most side of the page, you will see a box titled 'Webhooks', click on the '+' (plus) Icon. That click on 'Add a webhook'.<br>
+                    <div class="row">
+                        <div class="col">
+                            <img src="{% static 'png/add-webhook.png' %}" alt="navigation" class="rounded mx-auto d-block" width="90%">
+                        </div>
+                        <div class="col">
+                            <img src="{% static 'png/add-webhook-2.png' %}" alt="navigation" class="rounded mx-auto d-block" width="80%">
+                        </div>
+                    </div>
+                    <br>
+                    <p> In the pop-up that appears, you will see a field for the URL of the webhook. Paste the URL below into that field and click on 'Save webhook'.
+                    <code>{{typeform_form.webhook_address }}</code></p>
+                    <br>
+                    <img src="{% static 'png/add_webhook.png' %}" alt="navigation" class="rounded mx-auto d-block" width="60%">
+                    <hr>
+                    <p class="lead">Now that the webhook URL has been added, the "Typeform Secret" needs adding. This is to authenticate your data is coming from only your TypeForms.<br>On the Trigger webhooks page, next to the URL of your webhook, ensure "Webhook ON" is on, and click on edit.</p>
+                    <img src="{% static 'png/edit_webhook.png' %}" alt="navigation" class="rounded mx-auto d-block" width="90%">
+                    <hr>
+                    <p class="lead">In the pop-up that appears, you will see the webhook URL that you previously enter, and below that a 'Secret' input field.<br>
+                    Copy the alphanumeric value below and paste it into the Secret field, and then check that 'SSL verification' is 'On (recommended) and 'Triggers' is set to 'Completed responses'. Then 'Save changes'. <br>
+                    <code>{{ typeform_form.typeform_key }}</code></p>
+                    <img src="{% static 'png/edit-webhook.png' %}" alt="navigation" class="rounded mx-auto d-block" width="60%">
+                    <hr>
+                    <p> class="lead">You will be taken back to the 'Trigger webhooks' page. Click on the 'Test webhook' button. This will send a test webhook to the URL you entered above, and you should see a success message appear. This als primes the the for list here ready for you to link the information.</p>
+                    <img src="{% static 'png/send-test.png' %}" alt="navigation" class="rounded mx-auto d-block" width="50%">
+                    <hr>
+                    <p class="lead">Back on the 'Trigger webhooks' page, check 'Webhook On' is still on, and then click on 'View deliveries'.</p>
+                    <img src="{% static 'png/view-deliveries.png' %}" alt="navigation" class="rounded mx-auto d-block" width="90%">
+                    <hr>
+                    <p>In the page 'Recent deliveries' page that appears, you will see a list of all the webhook deliveries that have been sent to your webhook URL. <br>
+                        Click on the entry at the top of the list of deliveries, and then the 'RESPONSE' tab next to it. You should see a success entry. If not then either the webhook address or the SLL secret have been entered incorrectly.</p>
+                    <img src="{% static 'png/hopefully-success.png' %}" alt="navigation" class="rounded mx-auto d-block" width="100%">
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <input class="btn btn-primary" type="submit" value="Done" onclick="javascript:window.location.reload()"></input>
+                </div>
+            </form>
+            </div>
+        </div>
+    </div>
+{% endblock %}

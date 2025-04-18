@@ -14,30 +14,10 @@ def get_fields_dict():
         "customer_data_field_id": "",
         "medical_information_data_field_id": "",
         "emergency_contact_data_field_id": "",
-        "linked_customer_relation_choices_id": "",
         "field_title": "",
+        "field_ref": "",
         "field_type": "",
         "choices_question_id": "",
         "save_to_pdf": False,
         "push_me": False,
     }
-
-
-# def get_json_file(typeform_id):
-#     """
-#     Gets the required file and returns the context.
-#     """
-
-#     f = os.path.join("static", "json", typeform_id + ".json")
-
-#     with open(f"{f}", "r", encoding="utf-8") as json_file:
-#         typeform_data = json.load(json_file)
-#         required_fields = get_fields_dict()
-
-#         for field_id in typeform_data["fields"].keys():
-#             fields = typeform_data["fields"][field_id].keys()
-#             for required_key, required_value in required_fields.items():
-#                 if required_key not in fields:
-#                     typeform_data["fields"][field_id][required_key] = required_value
-
-#     return typeform_data

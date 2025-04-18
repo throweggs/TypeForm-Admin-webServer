@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static %}
+{% load filter_templates %}
+
+
+{%block page_title %} Data Manager {% endblock %}
+
+
+
+{% block content %}
+<h1 class="display-1">Data Manager</h1>
+<p class="display-5">{{context.information.form_name }} - History</p>
+<table class="table">
+    <tbody>
+        {% for line in history %}
+
+        <tr>
+                {% if "PROCESSED" in line %}
+
+                    {% for val in line|split_string:" PROCESSED " %}
+                        {% if forloop.first %}
+                            <th><strong>{{ val }}</strong></th>
+                        {% else %}
+                        <td>{{ val }}</td>
+                        {% endif %}
+                            
+                    {% endfor %}
+
+                {% else %}
+                    <td>{{ line }}</td>
+                {% endif %}
+        </tr>
+        {% endfor %}
+
+    </tbody>
+</table>
+<a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Back to the Home Page</a>
+{% endblock%}

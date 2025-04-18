@@ -30,7 +30,6 @@ def process_page_1(post_request, typeform_data):
             "label": persons_data.get("label"),
             "proficiencies": [],
             "tags": [],
-            "link_profiles": persons_data.get("link_profiles", None),
             "alert": {
                 "prevent_check_in": persons_data.get("prevent_check_in") == "on",
                 "text": persons_data.get("alert_text", ""),
@@ -50,12 +49,8 @@ def process_page_1(post_request, typeform_data):
             elif "tag" in key:
                 tag_id = int(key.split("_")[1])
                 typeform_data["persons"][person]["tags"].append(tag_id)
-    already_a_linked_person = False
     for person in typeform_data.get("persons", {}):
-        if already_a_linked_person:
-            typeform_data["persons"][person]["link_profiles"] = ""
-            continue
-        if typeform_data["persons"][person]["link_profiles"] != "":
-            already_a_linked_person = True
+        if typeform_data["persons"][person].get("link_profiles") is not None:
+            typeform_data["persons"][person].remove("link_profiles")
             continue
     return typeform_data

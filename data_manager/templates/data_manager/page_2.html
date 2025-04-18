@@ -4,8 +4,8 @@
 
 
 {% block content %}
-
-<p class="display-5">{{context.information.form_name }} - Page {{page}}</p>
+<h1 class="display-1">Data Manager</h1>
+<p class="display-5">{{context.information.form_name }} - Link Questions</p>
 
 <form id="{{id}}" action="{% url 'data_manager_pages' page=page typeform_id=typeform_id %}" method="post" class="">
     {% csrf_token %}
@@ -29,9 +29,19 @@
                     </tr>
                 </thead>
             <tbody>
+                {% if context.fields|length == 0 %}
+
+                    <tr>
+                        <td colspan=4>
+                            <div class="alert alert-danger" role="alert">
+                                No questions found in the Typeform form. Please check the form and try again.
+                            </div>
+                        </td>
+                {% endif %}
                 {% for typeform_id, data in context.fields.items %}
                 <tr>
-                
+
+
                     {% if "_choice" in data.field_type %}
                         <tr class="table-primary">
                             <td>{{data.field_type|remove_characters:"_"}}</td>
@@ -129,11 +139,6 @@
                                     {% for data_point in context.medical_information %}
                                         {% if data.field_type in data_point.type or data_point.type in data.field_type %}
                                             <option name="{{typeform_id}}_medical_information_data_field_id" value="medical_information_data_field_id_{{data_point.id}}" {{ data_point.id| do_ids_match:data.medical_information_data_field_id }}>Medical Data: {{data_point.label|remove_characters:"_"}}</option>
-                                        {% endif %}
-                                    {% endfor %}
-                                    {% for data_point in context.linked_customer_relation_choices %}
-                                        {% if data.field_type in data_point.type or data_point.type in data.field_type %}
-                                            <option name="{{typeform_id}}_linked_customer_relation_choices_id" value="linked_customer_relation_choices_id_{{data_point.id}}" {{ data_point.id| do_ids_match:data.linked_customer_relation_choices_id }}>Linked Customer Relation: {{data_point.label|capfirst}}</option>
                                         {% endif %}
                                     {% endfor %}
 

@@ -51,9 +51,9 @@ def new_or_existing_form(data):
 
     if aws_api.check_if_json_object_exists(f"{definition_id}.json"):
         logging.info("Form already exists.")
-        process_existing_form(definition_id, data)
-        return HttpResponse(status=200, content="Processing Exists Form")
+        history_text = process_existing_form(definition_id, data)
+        return HttpResponse(status=200, content="Existing Form \n" + history_text)
     else:
         logging.info("New form.")
-        process_new_form(definition_id, data)
-        return HttpResponse(status=200, content="New Form Ingested")
+        text = process_new_form(definition_id, data)
+        return HttpResponse(status=200, content="SUCCESS: New Form Ingested \n " + text)

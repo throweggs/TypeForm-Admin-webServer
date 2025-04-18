@@ -1,99 +1,21 @@
 from datetime import datetime
 
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
+from django.http import HttpResponseBadRequest, HttpResponseRedirect
 from django.shortcuts import render
-from django.template.loader import render_to_string
 from django.urls import reverse
 
-from data_manager.forms import CapitanLoginUpdateForm
 from endpoints.aws_api import aws_api_service as aws_api
 from endpoints.aws_api import logging
 from endpoints.capitan_api import capitan
-from endpoints.django_tools import create_user, delete_user
 from ingest_data._1_process_new_form import attach_persons_data_fields
 
-from .page_tools.home_page_tools import home_page_tools
 from .page_tools.page_1 import process_page_1
 from .page_tools.page_2 import process_page_2
+from .page_tools.page_3 import process_page_3
 
 
-def home_page(request):
-    """
-    Passes the request to the home_page_tools function, which will return the rendered page.
-    """
-    return home_page_tools(request)
-
-
-def ping(__):
-    """
-    Ping the server.
-    """
-    return HttpResponse("pong")
-
-
-def capitan_credentials(request):
-    """
-    Page that allows the user to enter their Capitan credentials.
-    """
-
-    if request.method == "POST":
-
-        # Create a form instance and populate it with data from the request (binding):
-        form = CapitanLoginUpdateForm(request.POST)
-
-        # Check if the form is valid:
-        if form.is_valid():
-            delete_user(aws_api.capitan_username)
-            aws_api.update_secrets(
-                "capitan",
-                [
-                    form.cleaned_data["capitan_username"],
-                    form.cleaned_data["capitan_password"],
-                ],
-            )
-            create_user(
-                form.cleaned_data["capitan_username"],
-                form.cleaned_data["capitan_password"],
-            )
-
-    # redirect to a new URL:
-    return HttpResponseRedirect(reverse("home_page"))
-
-
-def typeform_key(request):
-    """
-    Page that allows the user to enter their Capitan credentials.
-    """
-
-    if request.method == "POST":
-
-        return HttpResponseRedirect(reverse("home_page"))
-
-
-# def generate_pdf(request, typeform_id, answers=None):
-#     """
-#     Function will generate a PDF for the person.
-#     """
-#     date_now = datetime.now()
-#     typeform_data = aws_api.read_json_file(typeform_id)
-#     typeform_data = get_proficiencies_and_tags_and_relations(typeform_data)
-
-#     context = {
-#         "context": typeform_data,
-#         "typeform_id": typeform_id,
-#         "form_completed": date_now.strftime("%c"),
-#     }
-#     if answers is not None:
-#         typeform_data["answers"] = answers
-#         return render_to_string(
-#             "data_manager/pdf.html",
-#             {"context": typeform_data, "typeform_id": typeform_id},
-#         )
-#     return render(request, "data_manager/pdf.html", context=context, status=200)
-
-
-def data_manager_pages(request, typeform_id, page=1):
+def data_manager_pages(request, typeform_id, page):
     """Will respond to the GET request and return with the correct page, or ingest the POSTED post_request."""
     if request.method == "POST":
         return data_manager_submit(
@@ -123,7 +45,7 @@ def data_manager_pages(request, typeform_id, page=1):
         return return_data_manager_page(request, context, page)
 
 
-@login_required
+# @login_required
 def return_data_manager_page(request, context, page):
     """
     If logged in will return the correct page of the form.
@@ -141,6 +63,7 @@ def return_data_manager_page(request, context, page):
         )
 
 
+@login_required
 def data_manager_submit(request, page, typeform_id):
     """
     Function will process the post request and pass on the data to the correct processing function.
@@ -161,11 +84,13 @@ def data_manager_submit(request, page, typeform_id):
         typeform_data = process_page_1(post_request, typeform_data)
     if page == 2:
         typeform_data = process_page_2(post_request, typeform_data)
+    if page == 3:
+        typeform_data = process_page_3(post_request, typeform_data)
 
     response = aws_api.write_json_file(typeform_id, typeform_data)
-    logging.info(f"Writen to File: {response}")
+    logging.info(f"Written to File: {response}")
 
-    if page < 3:
+    if page < 4:
         return HttpResponseRedirect(
             reverse("data_manager_pages", args=[typeform_id, page + 1])
         )

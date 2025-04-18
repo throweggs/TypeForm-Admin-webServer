@@ -26,25 +26,45 @@ def process_existing_form(typeform_id, data):
     typeform_data = aws_api.read_json_file(typeform_id)
     new_data_found = False
 
-    for field in data.get("definition", {}).get("fields", {}):
-        if field.get("id", "") not in typeform_data.get("fields", {}):
-            new_data_found = True
-            logging.info("New field found: %s", field.get("id"))
-            typeform_data = attach_fields_from_new_form(typeform_data, {}, [field])
+    if data == {} or data is None:
+        logging.info("No Answers Found, Will not proceed with send data to Capitan.")
+        typeform_data["fields"] = {}
+        history_text = "No Answers found, Will not proceed with send data to Capitan."
+        typeform_data["information"]["history"] = aws_api.insert_history_json_file(
+            history_text, typeform_data["information"]["history"]
+        )
+        return history_text
 
-    for key, field in data.get("hidden", {}).items():
-        field_name = f"hidden-field-{key.replace('_', '-')}"
-        if field_name not in typeform_data.get("fields", {}):
-            new_data_found = True
-            logging.info("New field found: %s", field_name)
-            typeform_data = attach_fields_from_new_form(typeform_data, [key], {})
+    if typeform_data.get("fields", {}) == {} or typeform_data.get("fields", {}) is None:
+        logging.info("No fields found, Will not proceed with send data to Capitan.")
+        typeform_data["fields"] = {}
+        history_text = "No fields found, Will not proceed with send data to Capitan."
+        typeform_data["information"]["history"] = aws_api.insert_history_json_file(
+            history_text, typeform_data["information"]["history"]
+        )
+        return history_text
+
+    else:
+        for field in data.get("definition", {}).get("fields", {}):
+            if field.get("id", "") not in typeform_data.get("fields", {}):
+                new_data_found = True
+                logging.info("New field found: %s", field.get("id"))
+                typeform_data = attach_fields_from_new_form(typeform_data, {}, [field])
+
+        for key, field in data.get("hidden", {}).items():
+            field_name = f"hidden-field-{key.replace('_', '-')}"
+            if field_name not in typeform_data.get("fields", {}):
+                new_data_found = True
+                logging.info("New field found: %s", field_name)
+                typeform_data = attach_fields_from_new_form(typeform_data, [key], {})
 
     if new_data_found:
         datetime_now = dt.now().strftime("%Y-%m-%d %H:%M:%S")
         logging.info("New data found, updating JSON file.")
         typeform_data["information"]["last_updated_at"] = datetime_now
         typeform_data["information"]["history"] = aws_api.insert_history_json_file(
-            "New Data Fields Found", typeform_data["information"]["history"]
+            "New Data Fields Found and added to Form.",
+            typeform_data["information"]["history"],
         )
         submitted_at = data.get("submitted_at")
         typeform_data["information"]["last_submission_at"] = submitted_at
@@ -62,13 +82,13 @@ def process_existing_form(typeform_id, data):
     )
     # store response in the json file
     typeform_data["information"]["history"] = aws_api.insert_history_json_file(
-        "Form Processed", typeform_data["information"]["history"]
+        history_text, typeform_data["information"]["history"]
     )
     typeform_data["information"]["submissions_count"] += 1
     aws_api.write_json_file(typeform_id, typeform_data)
     # save json to file
     logging.info("Existing form processed.")
-    return
+    return history_text
 
 
 def sort_answers_for_pdf(sorted_answers, typeform_data):

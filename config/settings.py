@@ -70,19 +70,6 @@ logging.info(f" Trusted Locations: {trusted_address}")
 ALLOWED_HOSTS = ["*"]
 CSRF_TRUSTED_ORIGINS = trusted_address
 
-# Application definition
-
-# try:
-#     WKHTMLTOPDF_CMD = (
-#         subprocess.check_output(["which", "wkhtmltopdf"]).decode("utf-8").strip()
-#     )
-# except subprocess.CalledProcessError:
-#     logging.info("Which coupd not find wkhtmltopdf")
-#     logging.info("Setting wkhtmltopdf to default")
-#     WKHTMLTOPDF_CMD = "/usr/bin/wkhtmltopdf"
-
-# print(f"wkhtmltopdf command: {WKHTMLTOPDF_CMD}")
-
 
 INSTALLED_APPS = [
     "ingest_data",
@@ -102,7 +89,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
+    # "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -164,7 +151,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = "en-gb"
 LOGIN_URL = "/admin/login/"
-LOGIN_REDIRECT_URL = "/data_manager/"
+LOGIN_REDIRECT_URL = "/forms/"
 TIME_ZONE = "Europe/London"
 APPEND_SLASH = True
 
@@ -173,11 +160,8 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "/static/"
-# STATICFILES_DIRS = [
-#     BASE_DIR / "static",
-# ]
-STATIC_ROOT = os.path.join(BASE_DIR, "static/")
-
+STATIC_ROOT = BASE_DIR / "static/"
+WHITENOISE_ROOT = STATIC_ROOT / "root"
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 

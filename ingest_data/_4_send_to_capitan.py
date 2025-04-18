@@ -25,19 +25,22 @@ def send_multiple_customer_profiles_to_capitan(
     Returns:
         code: int - The response status code from the Capitan API.
     """
-    history = []
+    history = ""
     timestamp = datetime.now()
     customer_data_fields = typeform_data.get("customer_data_fields", [])
 
     persons_customer_ids = {}
-    link_customers = {}
 
     for person, details in persons.items():
+        person_history = []
         if not details.get("active", False):
             continue
-        logging.info(f"Processing {details.get('label', person)}")
+        text = f"\n PROCESSED {person.replace('_', ' ').upper()} {details.get('label', '').upper()}"
+        logging.info(text)
+        person_history.append(text)
+
         capitan_document_template_id = int(
-            details.get("documents", {}).get("capitan_document_template_id", "0")
+            details.get("documents", {}).get("capitan_document_template_id", "-1")
         )
         dur = int(details.get("documents", {}).get("form_expiry_years", None))
         if dur is not None:
@@ -49,76 +52,97 @@ def send_multiple_customer_profiles_to_capitan(
         else:
             expiration_date = None
 
-        response = generate_pdf_file(
-            typeform_data,
-            typeform_id,
-            sorted_answers,
-            timestamp,
-            expiration_date,
-        )
-        history.append(response)
-
-        path_to_pdf_file = response.get("path_to_pdf_file", None)
-
         response, customer_id = send_profile_info_to_capitan(
-            person, details, customer_data_fields
+            details, customer_data_fields
         )
-        history.append(response)
+        person_history.append(response)
         if customer_id is None:
             logging.error("Error creating customer profile")
             continue
 
         persons_customer_ids[person] = customer_id
-        if details.get("link_profiles", "") != "":
-            link_customers[person] = details.get("link_profiles")
 
         emergency_contact_fields = typeform_data.get("emergency_contact_fields", [])
         response = send_emergency_info_to_capitan(
-            person, details, customer_id, emergency_contact_fields
+            details, customer_id, emergency_contact_fields
         )
-        history.append(response)
+        person_history.append(response)
 
         medical_information = typeform_data.get("medical_information", [])
         response = send_medical_info_to_capitan(
-            person, details, customer_id, medical_information
+            details, customer_id, medical_information
         )
-        history.append(response)
+        person_history.append(response)
 
         proficiencies = typeform_data.get("proficiencies", []).get("results", [])
         response = send_proficiencies_info_to_capitan(
-            person, details, customer_id, proficiencies, dur
+            details, customer_id, proficiencies, dur
         )
-        history.append(response)
+        person_history.append(response)
 
         tags = typeform_data.get("tags", []).get("results", [])
-        response = send_tags_info_to_capitan(person, details, customer_id, tags)
+        response = send_tags_info_to_capitan(details, customer_id, tags)
 
-        history.append(response)
+        person_history.append(response)
 
-        response = add_alert_to_capitan(person, details, customer_id, expiration_date)
-        history.append(response)
+        response = add_alert_to_capitan(details, customer_id, expiration_date)
+        person_history.append(response)
 
-        response = capitan.upload_pdf(
-            path_to_pdf_file,
-            capitan_document_template_id,
-            customer_id,
-            timestamp.astimezone().replace(microsecond=0).isoformat(),
-            expiration_date,
-        )
-        history.append(response)
-
-    for person, to_link in link_customers.items():
-        if to_link in persons_customer_ids:
-            customer_id = persons_customer_ids[person]
-            to_link_customer_id = persons_customer_ids[to_link]
-            fields = typeform_data.get("fields", [])
-            response = link_customer(
-                person, customer_id, to_link_customer_id, fields, sorted_answers
+        if capitan_document_template_id > 0:
+            response = generate_pdf_file(
+                typeform_data,
+                typeform_id,
+                sorted_answers,
+                timestamp,
+                expiration_date,
             )
-            history.append(response)
+            person_history.append(response.get("history", ""))
+
+            path_to_pdf_file = response.get("path_to_pdf_file", None)
+            if path_to_pdf_file is not None:
+                response = capitan.upload_pdf(
+                    path_to_pdf_file,
+                    capitan_document_template_id,
+                    customer_id,
+                    timestamp.astimezone().replace(microsecond=0).isoformat(),
+                    expiration_date,
+                )
+                person_history.append(response)
+        try:
+            history += " || ".join(person_history)
+        except TypeError:
+            history += f"\n {person}: No Details Changed or Found"
+
+    link_history = []
+    for values in typeform_data.get("link_profiles", {}).values():
+        person = values.get("person", "")
+        to_link = values.get("link", "")
+        person_id = persons_customer_ids.get(person, None)
+        to_link_customer_id = persons_customer_ids.get(to_link, None)
+        if person_id is None or to_link_customer_id is None:
+            logging.info(f"Link Customer for {person}: No Customer ID Found")
+            link_history.append(f"{person}: No Customer ID Found")
+            continue
+        if person_id == to_link_customer_id:
+            logging.info(f"Link Customer for {person}: Same Customer ID Found")
+            link_history.append(f"{person}: Same Customer ID Found")
+            continue
+        fields = {}
+        for key, value in values.items():
+            if key not in ["person", "link"]:
+                fields[key] = value
+
+        response = link_customer(
+            customer_id, to_link_customer_id, fields, sorted_answers
+        )
+        link_history.append(f"{person} {response}")
+
+    history += "\nLINKING CUSTOMERS: " + " || ".join(link_history)
+
+    return history
 
 
-def send_profile_info_to_capitan(person, customer_details, customer_data_fields):
+def send_profile_info_to_capitan(customer_details, customer_data_fields):
     """
     Args:
         person: dict - The dictionary of answers for a person.
@@ -129,7 +153,7 @@ def send_profile_info_to_capitan(person, customer_details, customer_data_fields)
         response: dict - The response status code from the Capitan API.
     """
     payload = {}
-    payload["send_email_invite"] = customer_details.get("send_email_invite", False)
+    payload["send_email_invite"] = customer_details.get("send_email_invite", True)
     url = capitan.url + "customers/"
 
     for data_field in customer_data_fields:
@@ -148,7 +172,7 @@ def send_profile_info_to_capitan(person, customer_details, customer_data_fields)
         payload[label] = answer
 
     if not payload:
-        return f"Creating Customer: {person}: No Data", None
+        return "Creating Customer: No Data", None
 
     response = capitan.request_data_post(url, payload)
     rtn_text = response.get("error_message", "ERROR")
@@ -178,7 +202,6 @@ def send_profile_info_to_capitan(person, customer_details, customer_data_fields)
     logging.info(verbose_rtn)
 
     if customer_id is not None:
-
         url += f"{customer_id}"
 
         response = capitan.request_data_patch(url, payload)
@@ -188,16 +211,12 @@ def send_profile_info_to_capitan(person, customer_details, customer_data_fields)
         else:
             rtn_text = "Customer Details Updated"
 
-    verbose_rtn = (
-        f"Customer Profile '{person}': {rtn_code}: ID {customer_id}: {rtn_text}"
-    )
+    verbose_rtn = f"Updating Customer: {rtn_code}: ID {customer_id}: {rtn_text}"
     logging.info(verbose_rtn)
     return verbose_rtn, customer_id
 
 
-def send_emergency_info_to_capitan(
-    person, customer_details, customer_id, emergency_fields
-):
+def send_emergency_info_to_capitan(customer_details, customer_id, emergency_fields):
     """
     Args:
         person: dict - The dictionary of answers for a person.
@@ -225,7 +244,7 @@ def send_emergency_info_to_capitan(
         payload[label] = answer
 
     if not payload:
-        return f"Emergency Contact: {person}: No Emergency Contact Data"
+        return "Emergency Contact: No Emergency Contact Data"
 
     url = f"{capitan.url}customers/{customer_id}/emergency-contacts/"
     response = capitan.request_data_post(url, payload)
@@ -236,14 +255,12 @@ def send_emergency_info_to_capitan(
     if response.get("status_code") == 400:
         rtn_text = response.get("error_type", "ERROR")
 
-    verbose_rtn = f"Emergency Contact {person}: {rtn_code}: {rtn_text}"
+    verbose_rtn = f"Emergency Contact: {rtn_code}: {rtn_text}"
     logging.info(verbose_rtn)
     return verbose_rtn
 
 
-def send_medical_info_to_capitan(
-    person, customer_details, customer_id, medical_data_fields
-):
+def send_medical_info_to_capitan(customer_details, customer_id, medical_data_fields):
     """
     Args:
         person: dict - The dictionary of answers for a person.
@@ -270,7 +287,7 @@ def send_medical_info_to_capitan(
         payload[label] = answer
 
     if not payload:
-        return f"Medical Information {person}: No Medical Data"
+        return "Medical Information: No Medical Data"
 
     url = f"{capitan.url}customers/{customer_id}/medical-notes/"
     response = capitan.request_data_post(url, payload)
@@ -281,13 +298,13 @@ def send_medical_info_to_capitan(
     if response.get("status_code") == 400:
         rtn_text = response.get("error_type", "ERROR")
 
-    verbose_rtn = f"Medical Information {person}: {rtn_code}: {rtn_text}"
+    verbose_rtn = f"Medical Information: {rtn_code}: {rtn_text}"
     logging.info(verbose_rtn)
     return verbose_rtn
 
 
 def send_proficiencies_info_to_capitan(
-    person, persons_details, customer_id, proficiencies, expiration_years=None
+    persons_details, customer_id, proficiencies, expiration_years=None
 ):
     """
     Args:
@@ -298,10 +315,6 @@ def send_proficiencies_info_to_capitan(
     Returns:
         response: dict - The response status code from the Capitan API.
     """
-
-    if len(persons_details.get("proficiencies", [])) == 0:
-        logging.info(f"No Proficiencies Found for {person}")
-        return f"No Proficiencies Found for {person}"
 
     pro_ids = []
 
@@ -319,12 +332,16 @@ def send_proficiencies_info_to_capitan(
         if response.get("status_code") in [200]:
             pro_ids.append(str(proficiency_id))
 
-    verbose_rtn = f"Proficiencies: '{', '.join(pro_ids)}' Added to {person}"
+    if len(pro_ids) == 0:
+        logging.info("No Proficiencies to add.")
+        return "No Proficiencies to add."
+
+    verbose_rtn = f"Proficiencies: '{', '.join(pro_ids)}' Added"
     logging.info(verbose_rtn)
     return verbose_rtn
 
 
-def send_tags_info_to_capitan(person, persons_details, customer_id, tags):
+def send_tags_info_to_capitan(persons_details, customer_id, tags):
     """
     Args:
         person: dict - The dictionary of answers for a person.
@@ -334,9 +351,6 @@ def send_tags_info_to_capitan(person, persons_details, customer_id, tags):
     Returns:
         response: dict - The response status code from the Capitan API.
     """
-    if len(persons_details.get("tags", [])) == 0:
-        logging.info(f"No Tags Found for {person}")
-        return f"No Tags Found for {person}"
 
     tag_ids = []
 
@@ -354,12 +368,15 @@ def send_tags_info_to_capitan(person, persons_details, customer_id, tags):
         if response.get("status_code") in [200]:
             tag_ids.append(str(tag_id))
 
-        verbose_rtn = f"Tags: '{', '.join(tag_ids)}' Added to {person}"
+        if len(tag_ids) == 0:
+            logging.info("No Tags to add.")
+            return "No Tags to add."
+        verbose_rtn = f"Tags: '{', '.join(tag_ids)}' Added"
         logging.info(verbose_rtn)
         return verbose_rtn
 
 
-def link_customer(person, customer_id, link_to_customer_id, questions, answers):
+def link_customer(customer_id, link_to_customer_id, fields, answers):
     """
     Args:
         customer_id: str - The id of the customer to link to.
@@ -373,50 +390,36 @@ def link_customer(person, customer_id, link_to_customer_id, questions, answers):
     Returns:
         response: dict - The response status code from the Capitan API.
     """
-    question_id = ""
-    answer = ""
+
     relation = ""
-    print(person, customer_id, link_to_customer_id)
-    for key, question in questions.items():
-        if question.get("linked_customer_relation_choices_id", "") != "":
-            question_id = question.get("choices_question_id", "")
-            if question_id != "":
-                break
-    for key, info in answers.items():
-        if key == question_id:
-            print("MATCH")
-            answer = info.get("answer", "")
-            if answer != "":
-                break
-    for key, question in questions.items():
-        if question.get("field_title", "") == answer:
-            relation = question.get("linked_customer_relation_choices_id", "")
-            if relation != "":
-                break
+    for relation_id, linked_question_id in fields.items():
+        if linked_question_id == "" or linked_question_id is None:
+            continue
+        for key, info in answers.items():
+            if info.get("field_id", key) == linked_question_id:
+                answer = info.get("answer", "")
+                if answer != "" and answer is not None:
+                    relation = relation_id
+                    break
 
-    print(question_id, relation)
+    if customer_id == "" or relation == "" or link_to_customer_id == "":
+        logging.info("Link Customer: No Relation Found")
+        return "Link Customer: No Relation Found"
 
-    if relation == "" or link_to_customer_id == "":
-        logging.info(f"Link Customer for {person}: No Relation Found")
-        return f"Link Customer for {person}: No Relation Found"
     url = f"{capitan.url}customers/{customer_id}/relations/"
     payload = {
         "relation": relation,
         "related_customer_id": int(link_to_customer_id),
     }
-    print(url)
-    print(payload)
 
     response = capitan.request_data_post(url, payload)
     rtn_code = response.get("status_code")
-    verbose_rtn = (
-        f"Link Customer for {person}: {rtn_code}: {relation} to {link_to_customer_id}"
-    )
+    verbose_rtn = f"{rtn_code}: {customer_id} {relation} to {link_to_customer_id}"
     logging.info(verbose_rtn)
     return verbose_rtn
 
 
-def add_alert_to_capitan(person, persons_details, customer_id, expiration_date):
+def add_alert_to_capitan(persons_details, customer_id, expiration_date):
     """
     Args:
         person: dict - The dictionary of answers for a person.
@@ -427,8 +430,8 @@ def add_alert_to_capitan(person, persons_details, customer_id, expiration_date):
         response: dict - The response status code from the Capitan API.
     """
     if persons_details.get("alert", {}).get("text") is None:
-        logging.info(f"Alert for {person}: No Alert To Be Created")
-        return f"Alert for {person}: No Alert To Be Created"
+        logging.info("Alerts: No Alert To Be Created")
+        return "Alerts: No Alert To Be Created"
 
     payload = {
         "alert_text": persons_details.get("alert", {}).get("text", "Typeform Alert"),
@@ -443,6 +446,6 @@ def add_alert_to_capitan(person, persons_details, customer_id, expiration_date):
     url = f"{capitan.url}customers/{customer_id}/alerts/"
     response = capitan.request_data_post(url, payload)
     rtn_code = response.get("status_code")
-    verbose_rtn = f"Alert for {person}: {rtn_code}: {payload.get('alert_text')}"
+    verbose_rtn = f"Alerts: {rtn_code}: {payload.get('alert_text')}"
     logging.info(verbose_rtn)
     return verbose_rtn

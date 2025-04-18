@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static %}
+{% load filter_templates %}
+
+
+{%block page_title %} Data Manager {% endblock %}
+
+
+
+{% block content %}
+<h1 class="display-1">Data Manager</h1>
+<p class="display-5">{{form_name|remove_characters:"_" }} - Forms</p>
+<div class="alert alert-danger" role="alert">
+    <h4 class="alert-heading">Are you sure?</h4>
+    <p>You are about to remove the form {{form_name|remove_characters:"_"}} ({{typeform_id}}) from the system. This action cannot be undone.</p>
+    <hr>
+    <p class="mb-0">Please confirm that you want to proceed with this action.</p>
+</div>
+<a type="button" class="btn btn-danger" href="{% url 'remove_form' typeform_id=typeform_id check="sure" form_name=form_name %}">Yes, remove the form</a>
+<a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Cancel and back to the Home Page</a>
+
+
+{% endblock%}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% load filter_templates %}
+{%block title %} Data Manager {% endblock %}
+
+
+{% block content %}
+<h1 class="display-1">Data Manager</h1>
+<p class="display-5">{{context.information.form_name }} - Review</p>
+
+
+        <form id="{{id}}" action="{% url 'data_manager_pages' page=page typeform_id=typeform_id %}" method="post" class="">
+            {% csrf_token %}
+                <div class="col card">
+                    {% if context.fields|length == 0 %}
+                    <tr>
+                        <td colspan=4>
+                            <div class="alert alert-danger" role="alert">
+                                No questions found in the Typeform form. Please check the form and try again.
+                            </div>
+                        </td>
+                    {% endif %}
+                    <div class="card-header">
+                        <h4 class="title">Review the information below to insure all is correct.</h4>
+                        <h6 class="subtitle">Any highlighted in <b class="text-danger">Red</b>, are a unlinked but required field. IE if a Customer Data field does not have a first name, Capitan will reject the create of a new profile, as fist_name is a mandatory field.</h6>
+                        <hr>
+                        <h5>Form Information</h5>
+                        <ul>
+                            <li>Form ID: <code>{{context.information.typeform_id}}</code></li>
+                            <li>Form Name: <code>{{context.information.form_name}}</code></li>
+                    </div>
+                    <div class="card-body">
+                        {% for key, person in context.persons.items %}{% if person.active %}
+
+                            <div class="col card">
+                                <div class="card-header">
+                                    <div class="row">
+                                        <div class="col">
+                                            <h4 class="card-title">{{key|remove_characters:"_"}}: {{person.label|title}}</h4>
+                                            <h7> {% if person.link_profiles != False %} Will be linked to: "<code>{% find_linked_profiles dictionary=context.link_profiles person_id=key %}</code>"{% endif %}</h7>
+                                        </div>
+                                        <div class="col">
+                                            <br>
+                                            <h5>Assigned Capitan Question : <code>Typeform's Question</code></h5>
+                                        </div>
+                                    </div>
+
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col">
+                                            <h5 class="title">Proficiencies to add</h5>
+                                            {% for id in person.proficiencies %}
+                                                <li>{{ context.proficiencies.results|get_name_from_list_with_id:id }}</li>
+                                            {% endfor %}
+                                            <hr>
+                                            <h5 class="title">Tags to add</h5>
+                                            {% for id in person.tags %}
+                                                <li>{{ context.tags.results|get_name_from_list_with_id:id }}</li>
+                                            {% endfor %}
+                                            <hr>
+                                            <h5 class="title">Alert to apply</h5>
+                                            {% if person.alert.text != "" %}
+                                                <li>Alert Text: "<code>{{ person.alert.text }}</code>"</li>
+                                                <li>Prevented from checking in: <code>{{ person.alert.prevent_check_in }}</code></li>
+                                            {% else %}
+                                                <li>No Alert</li>
+                                            {% endif %}
+                                            <hr>
+                                            <h5 class="title">Document Template & Expiry</h5>
+                                            <li>Document Template: <code>{{context.capitan_document_template_ids|get_doc_name_and_type:person.documents.capitan_document_template_id}}</code></li>
+                                            <li>Document & Proficiencies Expiry: <code>{{person.documents.form_expiry_years}}</code> Years</li>
+                                            
+                                        </div>
+                                    <div class="col">
+
+                                        {% for data_set, values in context|sorted_fields:key %}
+                                                <h5>{{data_set|remove_characters:"_, id"}}</h5>
+                                                {% for key, line in values.items %}
+                                                    {% if values.required %}
+                                                        <li class="text-danger"><b>{{line.capitan_data_set_label|remove_characters:"_"}}</b> ({{line.type|filter_type_of_question}}) {{line.typeform_field_title}}: <code>Field not linked to Typeform Question.</code></li>
+                                                    {% else %}
+                                                        <li><b>{{line.capitan_data_set_label|remove_characters:"_"}}</b> ({{line.type|filter_type_of_question}}):  <code>{{line.typeform_field_title}}</code></li>
+                                                    {% endif %}
+                                                {% endfor %}
+                                                <br>
+                                        {% endfor %}
+
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                            <br>
+                            {% endif %}
+
+                        {% endfor %}
+                    <div class="col card">
+                        <div class="card-header">
+                            <h5>Unassigned Question to be saved to PDF</h5>
+                        </div>
+                        <div class="card-body">
+                            {% for data_set, values in context|sorted_fields:"unassigned" %}
+                                    {% if data_set == "unassigned_field" %}
+                                        {% for key, line in values.items %}
+                                            <li><b>{{line.capitan_data_set_label|remove_characters:"_"}}</b>({{line.type|filter_type_of_question}})  <code>{{line.typeform_field_title}}</code></li>
+                                        {% endfor %}
+                                    {% endif %}
+                            {% endfor %}
+                        </div>
+
+                    </div>
+                    <div class="card-footer">
+                        <a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Cancel and back to the Home Page</a>
+                        <a type="button" class="btn btn-secondary" href="{% url 'data_manager_pages' page=page|add:"-1" typeform_id=typeform_id %}">Cancel and back to the previous page</a>
+                        <button type="submit" class="btn btn-primary">Save and Go Home</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+
+{% endblock %}

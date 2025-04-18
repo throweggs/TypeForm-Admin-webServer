@@ -12,7 +12,7 @@ class CapitanLoginUpdateForm(forms.Form):
         label="New Capitan Username",
         max_length=100,
         required=True,
-        widget=forms.TextInput(attrs={"class": "form-control"}),
+        widget=forms.EmailInput(attrs={"class": "form-control"}),
     )
     capitan_password = forms.CharField(
         label="New Capitan Password",

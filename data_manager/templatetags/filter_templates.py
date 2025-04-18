@@ -9,24 +9,39 @@ register = template.Library()
 
 def add_fields_to_persons(fields):
     """
-    Function will add the fields to the persons_collected_data dictionary.
+    Function will add the fields to the persons_data dictionary.
     Args:
-        fields: list - The list of fields to add to the persons_collected_data dictionary.
+        fields: list - The list of fields to add to the persons_data dictionary.
     Returns:
-        dict - The persons_collected_data dictionary.
+        dict - The persons_data dictionary.
     """
-    persons_collected_data = {
-        "person_1": {"pdf": {}},
-        "person_2": {"pdf": {}},
-        "person_3": {"pdf": {}},
-        "person_4": {"pdf": {}},
+    persons_data = {
+        "person_1": {},
+        "person_2": {},
+        "person_3": {},
+        "person_4": {},
+        "unassigned": {},
     }
-    # prep the persons_collected_data with the keys of capitan_key_data_fields
+    # prep the persons_data with the keys of capitan_key_data_fields
     for key in fields:
-        for person, __ in persons_collected_data.items():
-            persons_collected_data[person][key] = {}
+        for person, __ in persons_data.items():
+            persons_data[person][key] = {}
 
-    return persons_collected_data
+    return persons_data
+
+
+@register.filter
+def split_string(the_string, split_val):
+    """
+    Function will split the string into a list of strings.
+    Args:
+        string: str - The string to split.
+    Returns:
+        list - The list of strings.
+    """
+    if isinstance(the_string, str):
+        return the_string.split(split_val)
+    return the_string
 
 
 def assign_dicts_to_json_fields(dictionary):
@@ -43,10 +58,62 @@ def assign_dicts_to_json_fields(dictionary):
         "emergency_contact_data_field_id": dictionary.get(
             "emergency_contact_fields", {}
         ),
-        "linked_customer_relation_choices_id": dictionary.get(
-            "linked_customer_relation_choices", {}
-        ),
+        "unassigned_field": {},
     }
+
+
+def get_field_title(dictionary, typeform_field, choices_question_id):
+    """
+    Function will get the field title from the dictionary.
+    Args:
+        dictionary: dict - The dictionary to get the field title from.
+        typeform_field: dict - The typeform field to get the field title from.
+        choices_question_id: str - The choices question id to get the field title from.
+    Returns:
+        str - The field title.
+    """
+    field_title = ""
+    if "choice" in typeform_field.get("field_type", ""):
+        # gather the choices' parent question title, instead of it's own title
+        choices_question_id = typeform_field.get("choices_question_id", "")
+        field_title = (
+            dictionary.get("fields", {})
+            .get(choices_question_id, {})
+            .get("field_title", "")
+        )
+    else:
+        field_title = typeform_field.get("field_title", "")
+    return field_title
+
+
+def get_entrypoint_details(capitan_data_sets, typeform_field):
+    """
+    Function will get the field key from the dictionary.
+    Args:
+        capitan_key_data_fields: dict - The dictionary to get the key from.
+        typeform_field: dict - The typeform field to get the  key from.
+    Function:
+        FIRST, it iterates through the capitan_data_sets dictionary, and checks if the typeform_field
+        has a matching id. If it does, it will return the field id.
+        SECOND, it iterates through the data in the set to find a matching id, and return the info assigned to that set.
+    Returns:
+        str - The field key.
+    """
+
+    field_name = "unassigned_field"
+    capitan_data_set = {}
+    for set_name, set_info in capitan_data_sets.items():
+        field_id = typeform_field.get(set_name, "")
+        if field_id == "":
+            continue
+
+        field_name = set_name
+        for info in set_info:
+            if str(info.get("id", "")) == str(field_id):
+                capitan_data_set = info
+                break
+
+    return field_name, capitan_data_set
 
 
 @register.filter
@@ -62,77 +129,69 @@ def sorted_fields(dictionary, person):
     # setup the capitan_key_data_fields dictionary
     capitan_key_data_fields = assign_dicts_to_json_fields(dictionary)
 
-    # setup the persons_collected_data dictionary
-    persons_collected_data = add_fields_to_persons(capitan_key_data_fields)
+    # setup the persons_data dictionary
+    persons_data = add_fields_to_persons(capitan_key_data_fields)
 
-    # loop through the fields and add them to the persons_collected_data dictionary, if they are assigned to a person
+    # loop through the fields and add them to the persons_data dictionary, if they are assigned to a person
     for typeform_field in dictionary.get("fields", {}).values():
-        if typeform_field.get("assigned_customer_id", "") != "":
-            customer_id = typeform_field.get("assigned_customer_id", "")
-        else:
+        person_id = typeform_field.get("assigned_customer_id", "")
+        if person_id == "" and typeform_field.get("save_to_pdf"):
+            # assign the typeform field to 'unassigned'
+            person_id = "unassigned"
+        elif person_id == "" and not typeform_field.get("save_to_pdf", False):
             continue
+        # Each entrypoint_name represents an entrypoint for capitan,the assigned question
+        # will be push to Capitan under that entrypoint
+        entrypoint_name, capitan_data_set = get_entrypoint_details(
+            capitan_key_data_fields, typeform_field
+        )
 
-        # Assign the information to the correct customer_id in the persons_collected_data dictionary
-        for field_key in capitan_key_data_fields:
-            # only need to continue if the id is in the field_key
-            if typeform_field.get(field_key, "") == "":
+        # the field_title is the title of the field to the question asked in Typeform
+        field_title = get_field_title(dictionary, typeform_field, entrypoint_name)
+        if persons_data[person_id].get(entrypoint_name) is None:
+            persons_data[person_id][entrypoint_name] = {}
+        # ADD Field Key to the persons_data  assigned_questions dictionary
+        capitan_data_set_label = capitan_data_set.get("label", field_title)
+        persons_data[person_id][entrypoint_name][capitan_data_set_label] = {
+            "typeform_field_title": field_title,
+            "type": typeform_field.get("field_type", ""),
+            "capitan_data_set_label": (
+                capitan_data_set_label
+                if capitan_data_set_label != field_title
+                else "No Capitan Field Assigned"
+            ),
+            "required": False,
+        }
+    for data in persons_data.values():
+        for entrypoint_name, capitan_data_set in data.items():
+            if entrypoint_name == "unassigned_field":
+                continue
+            if capitan_data_set == {}:
                 continue
 
-            # get the response from the typeform field
-            # if the field is a choice, get the field title from the parent question
-            response = typeform_field.get("field_title", "")
+            for value in capitan_key_data_fields.get(entrypoint_name, {}):
+                capitan_data_set_label = value.get("label", "No Label")
+                field_type = value.get("type", "")
+                if isinstance(field_type, list):
+                    field_type = " ".join(field_type)
+                if (
+                    value.get("required", False) is True
+                    and data[entrypoint_name].get(value.get("label", "")) is None
+                    and persons_data[person_id][entrypoint_name].get(
+                        capitan_data_set_label
+                    )
+                    is None
+                ):
+                    persons_data[person_id][entrypoint_name][capitan_data_set_label] = {
+                        "typeform_field_title": "Required Field",
+                        "type": field_type,
+                        "capitan_data_set_label": capitan_data_set_label,
+                        "required": True,
+                    }
 
-            if "choice" in typeform_field.get("field_type", ""):
-                # gather the choices' parent question title, instead of it's own title
-                choices_question_id = typeform_field.get("choices_question_id", "")
-                field_title = (
-                    dictionary.get("fields", {})
-                    .get(choices_question_id, {})
-                    .get("field_title", "")
-                )
-            else:
-                field_title = typeform_field.get("field_title", "")
+                # check if the field is required
 
-            # add the question to the PDF list
-            if field_title not in persons_collected_data[customer_id]["pdf"]:
-                persons_collected_data[customer_id]["pdf"][field_title] = []
-
-            if response not in persons_collected_data[customer_id]["pdf"][field_title]:
-                # add the option to the list of choices
-                persons_collected_data[customer_id]["pdf"][field_title].append(response)
-
-            # add the question to the persons assigned questions
-            if persons_collected_data[customer_id].get(field_key) is None:
-                persons_collected_data[customer_id][field_key] = {}
-
-            # get the id the of the capitan_key_data_fields
-            for dataset_name, dataset in capitan_key_data_fields.items():
-                # find the assigned dataset's capitan question ID
-                if typeform_field.get(dataset_name, "") != "":
-                    question_id = typeform_field.get(dataset_name, "")
-                    # add the individual question to the persons_collected_data dictionary if the ids match
-                    # or if the required field is set to true
-                    for values in dataset:
-                        label = values.get("label", "")
-                        if question_id in str(values.get("id", "")):
-                            persons_collected_data[customer_id][field_key][label] = {
-                                "type": values.get("type", ""),
-                                "required": values.get("required", False),
-                                "assigned_question": response,
-                            }
-                        # if the question is required, add it to the persons_collected_data dictionary
-                        if (
-                            values.get("required", False)
-                            and label
-                            not in persons_collected_data[customer_id][field_key]
-                        ):
-                            persons_collected_data[customer_id][field_key][label] = {
-                                "type": values.get("type", ""),
-                                "required": True,
-                                "assigned_question": "Mandatory",
-                            }
-
-    return persons_collected_data[person].items()
+    return persons_data[person].items()
 
 
 @register.filter
@@ -148,6 +207,21 @@ def filter_type_of_question(data):
         return data.replace("_", " ")
     if isinstance(data, list):
         return data[0].replace("_", " ")
+
+
+@register.filter
+def get_form_name(dictionary):
+    """
+    Function will make the string url ready.
+    Args:
+        string: str - The string to make url ready.
+    Returns:
+        str - The url ready string.
+    """
+    string = dictionary.get("form_name", "")
+    if string == "":
+        return "No Form Name"
+    return string.replace(" ", "_").lower()
 
 
 @register.filter
@@ -196,7 +270,7 @@ def get_doc_details(doc_templates, the_id):
     Returns:
         str - The details of the document template with the matching id.
     """
-    print(doc_templates)
+
     for key, info in doc_templates.items():
         if key in the_id:
             return f"{info.get('type', '')}: {info.get('name', '')} (ID: {key})"
@@ -239,7 +313,7 @@ def remove_characters(value, args):
     if isinstance(args, list):
         for arg in args:
             value = value.replace(arg, " ")
-        return value.title()
+        return value.title().strip()
 
 
 @register.filter
@@ -287,6 +361,22 @@ def get_doc_name_and_type(items, key):
         for item_id, value in items.items():
             if item_id == key:
                 return f'{value.get("type", "")}: {value.get("name", "")}'
+
+
+@register.filter
+def str_len(the_string, new_length):
+    """
+    Function will return the string, with the length reduce to 'len'.
+    Args:
+        the_string: str - The string to get the length of.
+        new_length: int - The length to compare against.
+    Returns:
+        the_string - in it's new length.
+    """
+    if isinstance(the_string, str):
+        if len(the_string) > new_length:
+            return the_string[:new_length] + "..."
+    return the_string
 
 
 @register.filter
@@ -343,3 +433,44 @@ def data_field_is_assigned_to_question(**kwargs):
     if choice_id in details.keys():
         if data_id in details.get(choice_id):
             return "checked"
+
+
+@register.simple_tag
+def match_link_profile_field(**kwargs):
+    """
+    Function will check if the link profile field matches the value.
+    Args:
+        kwargs: dict - A dictionary of the arguments.
+    Returns:
+        str - The value of the field if it matches, otherwise an empty string.
+    """
+    dictionary = kwargs["dictionary"]
+    key = str(kwargs["key"])
+    val = kwargs["val"]
+    field = kwargs["field"]
+    if dictionary.get(key, {}).get(field, "") == val:
+        return "selected"
+    return ""
+
+
+@register.simple_tag
+def find_linked_profiles(**kwargs):
+    """
+    Function will find the linked profiles for a given person.
+    Args:
+        dictionary: dict - The dictionary to search.
+        person_id: str - The id of the person to find linked profiles for.
+        persons: dict - The dictionary of persons.
+    Returns:
+        str - The linked profiles for the given person.
+    """
+    dictionary = kwargs["dictionary"]
+    person_id = kwargs["person_id"]
+    if isinstance(dictionary, dict):
+        linked_persons = []
+        for line in dictionary.values():
+            if line.get("person") == person_id:
+                the_persons = line.get("link", "")
+                linked_persons.append(the_persons.replace("_", " ").title())
+                return " ".join(linked_persons)
+    return ""

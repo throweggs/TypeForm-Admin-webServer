@@ -4,103 +4,80 @@
 
 
 {% block content %}
-<p class="display-5">{{context.information.form_name }} - Review</p>
+{% if context.fields|length == 0 %}
 
-
-        <form id="{{id}}" action="{% url 'data_manager_pages' page=page typeform_id=typeform_id %}" method="post" class="">
-            {% csrf_token %}
-                <div class="col card">
-                    <div class="card-header">
-                        <h4 class="title">Review the information below to insure all is correct.</h4>
-                        <h6 class="subtitle">Any highlighted in <b class="text-danger">Red</b>, are a unlinked but required field. IE if a Customer Data field does not have a first name, Capitan will reject the create of a new profile, as fist_name is a mandatory field.</h6>
-                        <hr>
-                        <h5>Form Information</h5>
-                        <ul>
-                            <li>Form ID: <code>{{context.information.typeform_id}}</code></li>
-                            <li>Form Name: <code>{{context.information.form_name}}</code></li>
-                    </div>
-                    <div class="card-body">
-                        {% for key, person in context.persons.items %}
-                            {% if person.active %}
-                            <div class="col card">
-                                <div class="card-header">
-                                    <h4 class="card-title">{{key|remove_characters:"_"}}: {{person.label|title}}</h4>
-                                    <h7> {% if person.link_profiles != False %} Will be linked to {{person.link_profiles|remove_characters:"_"}}: "<code>{{ person.link_profiles|get_person_label:context.persons }}</code>"{% endif %}</h7>
-                                </div>
-                                <div class="card-body">
-                                    <div class="row">
-                                        <div class="col">
-                                            <h5 class="title">Proficiencies to add</h5>
-                                            {% for id in person.proficiencies %}
-                                                <li>{{ context.proficiencies.results|get_name_from_list_with_id:id }}</li>
-                                            {% endfor %}
-                                            <hr>
-                                            <h5 class="title">Tags to add</h5>
-                                            {% for id in person.tags %}
-                                                <li>{{ context.tags.results|get_name_from_list_with_id:id }}</li>
-                                            {% endfor %}
-                                            <hr>
-                                            <h5 class="title">Alert to apply</h5>
-                                            {% if person.alert.text != "" %}
-                                                <li>Alert Text: "<code>{{ person.alert.text }}</code>"</li>
-                                                <li>Prevented from checking in: <code>{{ person.alert.prevent_check_in }}</code></li>
-                                            {% else %}
-                                                <li>No Alert</li>
-                                            {% endif %}
-                                            <hr>
-                                            <h5 class="title">Document Template & Expiry</h5>
-                                            <li>Document Template: <code>{{context.capitan_document_template_ids|get_doc_name_and_type:person.documents.capitan_document_template_id}}</code></li>
-                                            <li>Document & Proficiencies Expiry: <code>{{person.documents.form_expiry_years}}</code> Years</li>
-                                            
-                                        </div>
-                                    <div class="col">
-                                        {% for question_key, question_values in context|sorted_fields:key %}
-                                            {% if not "pdf" in question_key %}
-                                                <h5>{{question_key|remove_characters:"_, id"}}</h5>
-                                                {% for question, value in question_values.items %}
-                                                    {% if "Mandatory" in value.assigned_question %}
-                                                        <li class="text-danger"><b>{{question|remove_characters:"_"}}</b>({{value.type|filter_type_of_question}}) {{value.assigned_question}} - Field not linked to Typeform Question. </li>
-                                                    {% else %}
-                                                        <li><b>{{question|remove_characters:"_"}}</b>({{value.type|filter_type_of_question}}): Typeform:  <code>{{value.assigned_question}}</code></li>
-                                                    {% endif %}
-                                                {% endfor %}
-                                                <br>
-                                            {% endif %}
-                                        {% endfor %}
-                                    </div>
-                                </div>
-
-                            </div>
-                        </div>
-                            <br>
+<tr>
+    <td colspan=4>
+        <div class="alert alert-danger" role="alert">
+            No questions found in the Typeform form. Please check the form and try again.
+        </div>
+    </td>
+{% endif %}
+<h1 class="display-1">Data Manager</h1>
+<p class="display-5">{{context.information.form_name }} - Link Customers</p>
+    <p>
+    To link customers together, we need to establish who you wish to connect, and match question choices ask in Typeform that denotes the possible relation options, to the Capitan relation possibles.<br>
+    <br>
+    When linking a pair together, person A is the person you asked the question to in Typeform, and person B is the person you are linking them to. IE if you asked the parent what their relationship is with their child, then the parent is person A, and the child is person B.<br>
+    <br>
+    Do not worry about linking a pair in both direction, one direction will be enough.Capitan will handle the other direction. IE if you link the parent to the child, Capitan will automatically link the child to the parent. <br>
+    <br>
+    Also, If you have linking the same person to more than other, IE 1 parent is linked to 2 children, and you have only asked the relation once, that's fine. Just repeat the selection of Typeform Questions for each pairing of people.
+    </p>
+    <hr>
+    <form id="{{id}}" action="{% url 'data_manager_pages' page=3 typeform_id=typeform_id %}" method="post" class="">
+        {% csrf_token %}
+    <table class="table table-striped small">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Pair</th>
+                <th>Typeform Relation Choice</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for p_id, p_vals in context.persons.items %}{% if p_vals.active %}
+            <tr>
+                <td>{{ p_id|remove_characters:"person_" }}</td colspan="1"></td>
+                <td>  
+                    <label for="line_{{p_id|remove_characters:"person_"}}_person">Person A</label>
+                        <select class="form-select" name="line_{{p_id|remove_characters:"person_"}}_person" id="line_{{p_id|remove_characters:"person_"}}_person">
+                            <option value="">Don't Link Person</option>
+                            {% for p_a_id, p_a_vals in context.persons.items %} {% if p_a_vals.active %}
+                                <option value="{{p_a_id}}" {% match_link_profile_field dictionary=context.link_profiles key=p_id|remove_characters:"person_" field="person" val=p_a_id %}> {{p_a_id|remove_characters:"_"}}: {{p_a_vals.label}}</option>
+                            {%endif%}{% endfor %}
+                        </select>
+                    <br>
+                    <p>Is related to</p>
+                    <label for="line_{{p_id|remove_characters:"person_"}}_link">Person B</label>
+                        <select class="form-select" name="line_{{p_id|remove_characters:"person_"}}_link" id="line_{{p_id|remove_characters:"person_"}}_link">
+                            <option value="">Don't Link Person</option>
+                            {% for p_b_id, p_b_vals in context.persons.items %} {% if p_b_vals.active %}
+                                <option value="{{p_b_id}}" {% match_link_profile_field dictionary=context.link_profiles key=p_id|remove_characters:"person_" field="link" val=p_b_id %}> {{p_b_id|remove_characters:"_"}}: {{p_b_vals.label}}</option>
+                            {%endif%}{% endfor %}
+                        </select>
+                </td>
+                <td>
+                    {% for relation in context.linked_customer_relation_choices %}
+                        <label for="line_{{p_id|remove_characters:"person_"}}_{{relation.id}}"> {{relation.label}}</label>
+                        <select class="form-select" name="line_{{p_id|remove_characters:"person_"}}_{{relation.id}}" id="line_{{p_id|remove_characters:"person_"}}_{{relation.id}}">
+                            <option value="">Select matching Option</option>
+                            {% for field_id, field_vals in context.fields.items %}
+                            {% if field_vals.field_type == "multiple_choice" %}
+                                <option value="" disabled> {{field_vals.field_title|str_len:70}}</option>
+                            {% elif field_vals.field_type == "choice" %}
+                                <option value="{{field_id}}" {% match_link_profile_field dictionary=context.link_profiles key=p_id|remove_characters:"person_" field=relation.id val=field_id %}> {{field_vals.field_title|str_len:70}}</option>
                             {% endif %}
-
-                        {% endfor %}
-                    <div class="col card">
-                        <div class="card-header">
-                            <h5>Unassigned Question to be saved to PDF</h5>
-                        </div>
-                        <div class="card-body">
-                            {% for key, pdf_items in context|get_pdf_questions %}
-                                {% if key in "Unassigned" %}
-                                    {% for f_key, field in pdf_items.fields.items %}
-                                        <li>{{field.field_title}}</li>
-                                        -- Question Type: <code>{{field.field_type}}</code>
-                                        <br>
-                                    {% endfor %}
-                                {% endif %}
                             {% endfor %}
-                        </div>
-
-                    </div>
-                    <div class="card-footer">
-                        <a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Cancel and back to the Home Page</a>
-                        <a type="button" class="btn btn-secondary" href="{% url 'data_manager_pages' page=page|add:"-1" typeform_id=typeform_id %}">Cancel and back to the previous page</a>
-                        <button type="submit" class="btn btn-primary">Save and Go Home</button>
-                    </div>
-                </div>
-            </div>
-        </form>
-
-
+                        </select>
+                    {% endfor %}
+                </td>
+            </tr>
+        {% endif %}{%endfor %}
+    </tbody>
+</table>
+<a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Cancel and back to the Home Page</a>
+<a type="button" class="btn btn-secondary" href="{% url 'data_manager_pages' page=page|add:"-1" typeform_id=typeform_id %}">Cancel and back to the previous page</a>
+<button type="submit" class="btn btn-primary">Save and Continue</button>
+</form>
 {% endblock %}

@@ -20,6 +20,8 @@ class Capitan:
         """Init."""
         self.email = aws_api.capitan_username
         self.password = aws_api.capitan_password
+        self.default_email = "_@_.com"
+        self.default_password = "********"
         self.headers = None
         self.url = "https://api.hellocapitan.com/api/"
         self.payload = []
@@ -40,17 +42,23 @@ class Capitan:
         }
         if self.email == "":
             self.email = "_@_.com"
-        email_username, email_domain = self.email.split("@")  # type: ignore
-        email_domain, email_tld = email_domain.split(".")
-        email = (
-            email_username[:1]
-            + "*" * (len(email_username) - 1)
-            + "@"
-            + email_domain[:1]
-            + "*" * (len(email_domain) - 1)
-            + "."
-            + email_tld
-        )
+        try:
+            email_username, email_domain = self.email.split("@")
+            email_domain, email_tld = email_domain.split(".")
+
+        except ValueError:
+            logging.error("Failed to retrieve good username: reverting to default")
+            email = "root"
+        else:
+            email = (
+                email_username[:1]
+                + "*" * (len(email_username) - 1)
+                + "@"
+                + email_domain[:1]
+                + "*" * (len(email_domain) - 1)
+                + "."
+                + email_tld
+            )
 
         logging.info(
             f"Payload = 'email': {email}, 'password': {''.join([char*len(self.password) for char in '*'])}"
@@ -238,10 +246,10 @@ class Capitan:
         )
         if create_response.status_code != 201:
             logging.error(
-                f"Failed to create document, status code: {create_response.status_code}"
+                f"Failed to create document on Capitan, status code: {create_response.status_code}"
             )
             if create_response.status_code == 400:
-                logging.error(f"  Error: {create_response.text}")
+                logging.error(f"Error: {create_response.text}")
             return
 
         document_id = create_response.json()["id"]
@@ -255,14 +263,14 @@ class Capitan:
         )
         if attach_pdf_response.status_code != 200:
             logging.error(
-                f"Failed to attach PDF, status code: {attach_pdf_response.status_code}"
+                f"Failed to attach PDF to document, status code: {attach_pdf_response.status_code}"
             )
             if attach_pdf_response.status_code == 400:
-                logging.error(f"  Error: {attach_pdf_response.text}")
+                logging.error(f"Error: {attach_pdf_response.text}")
             return
 
-        logging.info(f"Document creation complete. ID: {document_id}")
-        return f"Document creation complete. ID: {document_id}"
+        logging.info(f"Document creation completed on Capitan. ID: {document_id}")
+        return "Document added to Capitan."
 
 
 capitan = Capitan()

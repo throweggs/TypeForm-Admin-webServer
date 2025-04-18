@@ -13,11 +13,11 @@ def process_new_form(definition_id, data):
     """
     Function processes the new form ingested from Typeform and writes the keys to a new json file.
     """
-    title = data.get("definition").get("title")
-    hidden_fields = data.get("hidden")
-    fields = data.get("definition").get("fields")
+    title = data.get("definition").get("title", "Typeform Form")
+    hidden_fields = data.get("hidden", {})
+    fields = data.get("definition").get("fields", {})
     logging.info(f"Title: {title}")
-    typeform_dict = {
+    typeform_data = {
         "information": {
             "form_name": title,
             "typeform_id": definition_id,
@@ -28,14 +28,19 @@ def process_new_form(definition_id, data):
             "history": aws_api.insert_history_json_file("File Created", []),
         },
         "fields": {},
+        "link_profiles": {},
+        "answers": {},
     }
+    text = f"Form ID: {definition_id}: Form Title: '{title}'. \n {len(fields)} fields and {len(hidden_fields)} hidden fields found"
+    typeform_data = attach_fields_from_new_form(typeform_data, hidden_fields, fields)
+    typeform_data = attach_dictionaries(typeform_data)
+    typeform_data["information"]["history"] = aws_api.insert_history_json_file(
+        text, typeform_data["information"]["history"]
+    )
 
-    typeform_dict = attach_fields_from_new_form(typeform_dict, hidden_fields, fields)
-    typeform_dict = attach_dictionaries(typeform_dict)
-
-    aws_api.create_json_file(definition_id, typeform_dict)
+    aws_api.create_json_file(definition_id, typeform_data)
     logging.info("New form created.")
-    return True
+    return text
 
 
 def attach_dictionaries(typeform_dict):
@@ -120,7 +125,6 @@ def attach_persons_data_fields():
             "label": "",
             "proficiencies": [],
             "tags": [],
-            "link_profile": False,
             "alert": {"prevent_check_in": False, "text": ""},
             "documents": {
                 "capitan_document_template_id": "",
@@ -140,30 +144,63 @@ def attach_fields_from_new_form(typeform_dict, hidden_fields, fields):
         hidden_fields: list - A list of the hidden fields.
         fields: list - A list of the fields.
     """
-    if fields != {}:
+    if fields == {} or fields is None:
+        logging.info("No fields found.")
+    else:
         for field in fields:
+            title = field.get("title", "")
+
+            if "{{field:" in title:
+                try:
+                    ref = title.split("{{field:")[1].split("}}")[0]
+                except IndexError:
+                    ref = ""
+                else:
+                    for the_field in typeform_dict.get("fields", {}).values():
+                        if the_field.get("field_ref", "") == ref:
+                            the_title = the_field.get("field_id", "")
+                            title = title.replace(f"field:{ref}", the_title)
+
             field_id = field.get("id", "")
             standard_fields = get_fields_dict()
-            standard_fields["field_title"] = field.get("title", "")
+            standard_fields["field_title"] = title
+            standard_fields["field_ref"] = field.get("ref", "")
             standard_fields["field_type"] = field.get("type", "")
             typeform_dict["fields"][field_id] = standard_fields
 
             for choice in field.get("choices", []):
+                title = field.get("title", "")
+
+                if "{{field:" in title:
+                    try:
+                        ref = title.split("{{field:")[1].split("}}")[0]
+                    except IndexError:
+                        ref = ""
+                    else:
+                        for the_field in typeform_dict.get("fields", {}).values():
+                            if the_field.get("field_ref", "") == ref:
+                                the_title = the_field.get("field_id", "")
+                                title = title.replace(f"field:{ref}", the_title)
                 standard_fields = get_fields_dict()
                 standard_fields["choices_question_id"] = field_id
                 standard_fields["field_title"] = choice.get("label")
                 standard_fields["field_type"] = "choice"
+                standard_fields["field_ref"] = field.get("ref", "")
                 typeform_dict["fields"][choice.get("id")] = standard_fields
 
-            logging.info(f"Field: {field_id} added to typeform_dict")
+        logging.info("Fields in Form: %s", len(fields))
 
-    if hidden_fields != {}:
+    if hidden_fields == {} or hidden_fields is None:
+        logging.info("No hidden fields found.")
+    else:
         for field in hidden_fields:
             field_id = f"hidden-field-{field.replace('_', '-')}"
             standard_fields = get_fields_dict()
             standard_fields["field_title"] = f"Hidden Field: {field.replace('_', ' ')}"
+            standard_fields["ref"] = f"Hidden Field: {field.replace('_', ' ')}"
+
             standard_fields["field_type"] = "text"
             typeform_dict["fields"][field_id] = standard_fields
-            logging.info(f"Hidden field: {field_id} added to typeform_dict")
+        logging.info("Hidden Fields in Form: %s", len(fields))
 
     return typeform_dict

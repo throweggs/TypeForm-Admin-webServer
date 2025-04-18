@@ -4,6 +4,7 @@
 
 
 {% block content %}
+
 {% if context.proficiencies.results is None %}
     <div class="alert alert-danger" role="alert">
         <b>No proficiencies have been returned.</b>
@@ -29,12 +30,20 @@
 {% endif %}
 <form id="{{id}}" action="{% url 'data_manager_pages' page=1 typeform_id=typeform_id %}" method="post" class="">
     {% csrf_token %}
-    <input type="hidden" name="form_name" value="{{context.information.form_name}}">
 <div class="container-fluid">
+    {% if context.fields|length == 0 %}
+
+    <tr>
+        <td colspan=4>
+            <div class="alert alert-danger" role="alert">
+                No questions found in the Typeform form. Please check the form and try again.
+            </div>
+        </td>
+{% endif %}
     <div class="row">
         <div class="col-8">
             <h1 class="display-1">Data Manager</h1>
-            <p class="display-5">{{context.information.form_name }} - Page {{page}}</p>
+            <p class="display-5">{{context.information.form_name }} - Setup Customers</p>
         </div>
         <div class="col-4">
             <br>   
@@ -59,7 +68,7 @@
                 <tr>
                     <th >#</th>
                     <th >Active</th>
-                    <th >Label for Person Type</th>
+                    {% comment %} <th >Label for Person Type</th> {% endcomment %}
                     <th >Link Customer</th>
                     <th >Document and Expiry</th>
                     <th >Proficiencies</th>
@@ -81,7 +90,7 @@
                     <td>
                         <input type="text" class="form-control" placeholder="climber, novice, etc" id="{{person}}_label" name="{{person}}_label" value="{{values.label}}">
                     </td>
-                    <td colspan="1">
+                    {% comment %} <td colspan="1">
                         <label for="{{person}}_link_profiles">Select which person to link to this profile.</label>
                         <select id="{{person}}_link_profiles" name="{{person}}_link_profiles" class="form-select">
                             <option value="">Not Linked</option>
@@ -103,19 +112,21 @@
                             {% endfor %}
                         </select>
                         <p class="text-break">Only 1 person can be linked.<br>If a person is greyed out you wish to select: <br> Activate the person, Save, and then come back to this page.</p>
-                    </td>
+                    </td> {% endcomment %}
                     <td>
                         <label for="{{person}}_document_template_selection">Document Template</label>
                         <select class="form-select" name="{{person}}_capitan_document_template_id" id="{{person}}_document_template_selection">
                             <option value="">Choose...</option>
+                            
                             {% for id, doc in context.capitan_document_template_ids.items %} 
                                 <option value="{{id}}" {% if values.documents.capitan_document_template_id|match_ids:id %} selected {% else %}Nope {% endif %}> {{doc.type}}: {{doc.name}}</option>
                             {% endfor %}
+                            <option value="-1">Don't Generate a PDF!</option>
                         </select>
                         <br>
                         <label for="{{person}}_form_expiry_years">Years Valid For</label>
-                        <input type="number" class="form-control" id="{{person}}_form_expiry_years" name="{{person}}_form_expiry_years" value="{% if values.documents.form_expiry_years %}{{values.documents.form_expiry_years}}{% endif %}">
-
+                        <input type="number" class="form-control" id="{{person}}_form_expiry_years" name="{{person}}_form_expiry_years" value="{% if values.documents.form_expiry_years %}{{values.documents.form_expiry_years}}{%else%}0{% endif %}">
+                        <p>Set to "0" if you don't want to set an expiry date.<br>Instead the Document Template's expiry will be used.</p>
                     </td>
                     <td>
                         {% for proficiency in context.proficiencies.results %}

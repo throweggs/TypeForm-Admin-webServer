@@ -46,11 +46,8 @@ def process_page_2(post_request, typeform_data):
             continue
         except AttributeError:
             continue
-        else:
-            if "unassigned" in data_field:
-                continue
 
-            data_field = data_field + "id"
+        data_field = data_field + "id"
         sorted_data[question_id][data_field] = data_id
 
     for question_id, typeform_fields in typeform_data["fields"].items():
@@ -69,14 +66,10 @@ def process_page_2(post_request, typeform_data):
         field["emergency_contact_data_field_id"] = the_dict.get(
             "emergency_contact_data_field_id", ""
         )
-        field["linked_customer_relation_choices_id"] = the_dict.get(
-            "linked_customer_relation_choices_id", ""
-        )
         field["push_me"] = the_dict.get("push_me", False)
         field["save_to_pdf"] = (
             True if the_dict.get("save_to_pdf", False) == "on" else False
         )
 
         typeform_data["fields"][question_id] = field
-
     return typeform_data

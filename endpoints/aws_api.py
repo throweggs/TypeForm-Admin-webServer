@@ -174,7 +174,6 @@ class AwsApiService:
         response = {}
         try:
             if self.s3_client is None:
-                print("Creating S3 client - Again to retrieve bucket items")
                 self.create_session()
             else:
                 response = self.s3_client.list_objects_v2(
@@ -218,7 +217,6 @@ class AwsApiService:
         response = {}
         try:
             if self.s3_client is None:
-                print("Creating S3 client - Again")
                 self.create_session()
             else:
                 response = self.s3_client.upload_file(
@@ -273,8 +271,7 @@ class AwsApiService:
         if history is None:
             history = []
         history.insert(0, f"{dt.now().strftime('%Y-%m-%d %H:%M:%S')}: {history_text}")
-        if len(history) > 100:
-            return history[:100]
+        return history[:1000]
 
     def write_json_file(self, file_name, content):
         """
@@ -301,9 +298,9 @@ class AwsApiService:
         except Exception as e:
             logging.error("S3 Writing to File Error: %s", e)
             return False
-
-        logging.info("--- File '%s' written to '%s'", file_name, "json")
-        return True
+        else:
+            logging.info("--- File '%s' written to '%s'", file_name, "json")
+            return True
 
     def read_json_file(self, file_name):
         """
@@ -347,6 +344,29 @@ class AwsApiService:
         # Remove the local file after uploading to S3
         os.remove(file_path)
         return
+
+    def delete_json_file(self, typeform_id):
+        """
+        Function deletes the json file from S3.
+        """
+        logging.info("---Deleting JSON file")
+        file_name = f"{typeform_id}.json"
+        bucket_name = self.bucket_names["json"]
+        try:
+            if self.s3_client is None:
+                self.create_session()
+            else:
+                self.s3_client.delete_object(Bucket=bucket_name, Key=file_name)
+        except ClientError as e:
+            logging.error("S3 Deleting File Error: %s", e)
+            return False
+        except Exception as e:
+            logging.error("S3 Deleting File Error: %s", e)
+            return False
+        else:
+            logging.info("--- File '%s' deleted from '%s'", file_name, "json")
+            return True
+        return True
 
     def download_all_files_at_launch(self):
         """
@@ -401,7 +421,6 @@ class AwsApiService:
             logging.error(" Error: %s", e)
             return ""
         else:
-            # Loop through the load balancers and print the DNS name
             for lb in response["LoadBalancers"]:
                 if "tf-alb" in lb["DNSName"]:
                     lb_name.append(lb["DNSName"])

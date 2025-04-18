@@ -74,16 +74,17 @@ def sort_answers_into_persons(sorted_answers, typeform_data):
             continue
         # Loop through capitan_profile_endpoints and assign the information to the correct person
         for profile_endpoint in capitan_profile_endpoints:
-            if typeform_field.get(profile_endpoint) in [None, "", False]:
-                continue
-            ref_id = typeform_field.get(profile_endpoint)
+            ref_id = typeform_field.get(profile_endpoint, "")
             profile_endpoint = profile_endpoint.replace("_id", "")
 
-            if persons.get(assigned_person) is None:
-                persons[assigned_person] = {}
-            if persons.get(assigned_person, {}).get(profile_endpoint) is None:
-                persons[assigned_person][profile_endpoint] = {}
-            persons[assigned_person][profile_endpoint][ref_id] = answer
+        if ref_id is None:
+            ref_id = "Unassigned"
+
+        if persons.get(assigned_person) is None:
+            persons[assigned_person] = {}
+        if persons.get(assigned_person, {}).get(profile_endpoint) is None:
+            persons[assigned_person][profile_endpoint] = {}
+        persons[assigned_person][profile_endpoint][ref_id] = answer
 
     persons_to_remove = []
     for key, person in persons.items():
@@ -91,4 +92,5 @@ def sort_answers_into_persons(sorted_answers, typeform_data):
             persons_to_remove.append(key)
     for person in persons_to_remove:
         persons.pop(person)
+    print(persons)
     return persons

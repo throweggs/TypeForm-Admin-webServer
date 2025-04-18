@@ -227,4 +227,4 @@ def generate_pdf_file(typeform_data, typeform_id, answers, timestamp, expiry_dat
         )
 
     path_to_pdf_file = os.path.join(par_dir, file_name)
-    return {"status_code": 200, "path_to_pdf_file": path_to_pdf_file}
+    return {"history": "PDF Created", "path_to_pdf_file": path_to_pdf_file}
