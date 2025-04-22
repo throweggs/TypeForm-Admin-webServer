@@ -30,12 +30,14 @@ def sort_answers(data):
                 "answer": answer.get(answer_type, {}).get("label"),
                 "field_id": answer.get(answer_type, {}).get("id"),
                 "type": answer_type,
+                "ref": answer.get("choice", {}).get("ref"),
             }
         else:
             response = {
                 "id": answer_id,
                 "answer": answer.get(answer_type),
                 "type": answer_type,
+                "ref": answer.get("field", {}).get("ref"),
             }
         sorted_answers[answer_id] = response
     return sorted_answers

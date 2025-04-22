@@ -220,7 +220,7 @@ def sorted_fields(dictionary, person):
 
 
 @register.filter
-def split_string(the_string, split_val):
+def split_history_string(the_string):
     """
     Function will split the string into a list of strings.
     Args:
@@ -228,9 +228,21 @@ def split_string(the_string, split_val):
     Returns:
         list - The list of strings.
     """
-    if isinstance(the_string, str):
-        return the_string.split(split_val)
-    return the_string
+    date = time = ""
+
+    date = the_string[:9]
+    time = the_string[12:19]
+    the_string = the_string[20:]
+
+    the_string = the_string.split("\n")
+
+    the_list = [date, time]
+    for line in the_string:
+        if line == "" or None:
+            continue
+        the_list.append(line.lstrip(" "))
+
+    return the_list
 
 
 @register.filter

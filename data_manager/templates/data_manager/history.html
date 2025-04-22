@@ -11,24 +11,24 @@
 <h1 class="display-1">Data Manager</h1>
 <p class="display-5">{{context.information.form_name }} - History</p>
 <table class="table">
+    <thead>
+        <tr>
+            <th>Time</th>
+            <th>Date</th>
+            <th>info</th>
+        </tr>
     <tbody>
         {% for line in history %}
 
         <tr>
-                {% if "PROCESSED" in line %}
-
-                    {% for val in line|split_string:" PROCESSED " %}
-                        {% if forloop.first %}
-                            <th><strong>{{ val }}</strong></th>
-                        {% else %}
-                        <td>{{ val }}</td>
-                        {% endif %}
-                            
-                    {% endfor %}
-
+            {% for val in line|split_history_string %}
+                {% if forloop.first %}
+                    <th><strong>{{ val }}</strong></th>
                 {% else %}
-                    <td>{{ line }}</td>
+                <td>{{ val }}</td>
                 {% endif %}
+                    
+            {% endfor %}
         </tr>
         {% endfor %}
 

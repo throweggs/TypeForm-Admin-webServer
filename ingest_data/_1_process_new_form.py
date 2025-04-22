@@ -150,17 +150,6 @@ def attach_fields_from_new_form(typeform_dict, hidden_fields, fields):
         for field in fields:
             title = field.get("title", "")
 
-            if "{{field:" in title:
-                try:
-                    ref = title.split("{{field:")[1].split("}}")[0]
-                except IndexError:
-                    ref = ""
-                else:
-                    for the_field in typeform_dict.get("fields", {}).values():
-                        if the_field.get("field_ref", "") == ref:
-                            the_title = the_field.get("field_id", "")
-                            title = title.replace(f"field:{ref}", the_title)
-
             field_id = field.get("id", "")
             standard_fields = get_fields_dict()
             standard_fields["field_title"] = title
@@ -171,16 +160,6 @@ def attach_fields_from_new_form(typeform_dict, hidden_fields, fields):
             for choice in field.get("choices", []):
                 title = field.get("title", "")
 
-                if "{{field:" in title:
-                    try:
-                        ref = title.split("{{field:")[1].split("}}")[0]
-                    except IndexError:
-                        ref = ""
-                    else:
-                        for the_field in typeform_dict.get("fields", {}).values():
-                            if the_field.get("field_ref", "") == ref:
-                                the_title = the_field.get("field_id", "")
-                                title = title.replace(f"field:{ref}", the_title)
                 standard_fields = get_fields_dict()
                 standard_fields["choices_question_id"] = field_id
                 standard_fields["field_title"] = choice.get("label")

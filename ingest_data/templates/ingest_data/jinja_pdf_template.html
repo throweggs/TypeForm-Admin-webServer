@@ -54,10 +54,10 @@
                 {% if details['verbose'] != "Unassigned" %}
                     <h2 class="title">Typeform Questions assigned to {{details['verbose']}}</h2>
                 {% endif %}
-                <h2 class="subtitle">{{details.label}}: {{details['name']}} </h2>
+                <h2 class="subtitle">{{details.label}}: {{details['name']}}</h2>
                 <ul>
                     {% for field in details.fields %}
-                        <li>Typeform Question: {{details.fields[field].field_title}}<li>
+                        <li>{{details.fields[field].field_title}}<li>
                         <div class="tabbed"><code>{{details.fields[field].answer}}</code></div>
                         <br>
                     {% endfor %}

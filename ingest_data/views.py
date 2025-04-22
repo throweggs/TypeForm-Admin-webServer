@@ -56,4 +56,4 @@ def new_or_existing_form(data):
     else:
         logging.info("New form.")
         text = process_new_form(definition_id, data)
-        return HttpResponse(status=200, content="SUCCESS: New Form Ingested \n " + text)
+        return HttpResponse(status=201, content="SUCCESS: New Form Ingested \n " + text)
