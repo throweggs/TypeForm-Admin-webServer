@@ -132,7 +132,7 @@ def add_required_fields_to_persons(person_id, persons_data, capitan_key_data_fie
                     field_type = " ".join(field_type)
                 if (
                     value.get("required", False) is True
-                    and data[entrypoint_name].get(value.get("label", "")) is ""
+                    and data[entrypoint_name].get(value.get("label", "")) == ""
                     and persons_data[person_id][entrypoint_name].get(
                         capitan_data_set_label
                     )

@@ -251,7 +251,9 @@ def get_pdf_questions(dictionary, answers):
     return pdf_fields.items()
 
 
-def generate_pdf_file(typeform_data, typeform_id, answers, timestamp, expiry_date):
+def generate_pdf_file(
+    details, typeform_data, typeform_id, answers, timestamp, expiry_date
+):
     """
     Args:
         person: dict - The dictionary of answers for a person.
@@ -261,6 +263,35 @@ def generate_pdf_file(typeform_data, typeform_id, answers, timestamp, expiry_dat
     Returns:
         response: dict - The response status code from the Capitan API.
     """
+    try:
+        template_id = int(
+            details.get("documents", {}).get("capitan_document_template_id", "-1")
+        )
+    except ValueError:
+        template_id = -1
+
+    if template_id <= 0:
+        return None, "No Document Template ID found."
+
+    path_wkhtmltopdf = ""
+    try:
+        path_wkhtmltopdf = (
+            subprocess.check_output(["which", "wkhtmltopdf"]).decode("utf-8").strip()
+        )
+    except subprocess.CalledProcessError:
+        logging.info("'which' could not find wkhtmltopdf")
+        logging.info("Setting wkhtmltopdf to default")
+        path_wkhtmltopdf = "/usr/bin/wkhtmltopdf"
+    except OSError as e:
+        logging.error(
+            "OSError: %s",
+            e,
+        )
+        return None, "OSError: No wkhtmltopdf found."
+
+    if path_wkhtmltopdf == "":
+        return None, "No wkhtmltopdf found."
+
     dir_path = os.path.dirname(os.path.realpath(__file__))
     par_dir = os.path.abspath(os.path.join(dir_path, os.pardir))
     path_to_pdf_html = os.path.join(
@@ -294,22 +325,8 @@ def generate_pdf_file(typeform_data, typeform_id, answers, timestamp, expiry_dat
         answers=answers,
         form_name=typeform_data.get("information", {}).get("form_name", ""),
     )
-    path_wkhtmltopdf = ""
-    try:
-        path_wkhtmltopdf = (
-            subprocess.check_output(["which", "wkhtmltopdf"]).decode("utf-8").strip()
-        )
-    except subprocess.CalledProcessError:
-        logging.info("Which could not find wkhtmltopdf")
-        logging.info("Setting wkhtmltopdf to default")
-        path_wkhtmltopdf = "/usr/bin/wkhtmltopdf"
-    except OSError as e:
-        logging.error(
-            "OSError: %s",
-            e,
-        )
-    if path_wkhtmltopdf != "":
-        logging.info("wkhtmltopdf found: %s", path_wkhtmltopdf)
+
+    path_to_pdf_file = None
 
     config = pdfkit.configuration(wkhtmltopdf=path_wkhtmltopdf)
     try:
@@ -322,6 +339,13 @@ def generate_pdf_file(typeform_data, typeform_id, answers, timestamp, expiry_dat
             "Generate PDF OSError: %s",
             e,
         )
-
-    path_to_pdf_file = os.path.join(par_dir, file_name)
-    return {"history": "PDF Created", "path_to_pdf_file": path_to_pdf_file}
+        return None, "OSError while generating PDF file."
+    except Exception as e:
+        logging.error(
+            "Generate PDF Exception: %s",
+            e,
+        )
+        return None, e
+    else:
+        path_to_pdf_file = os.path.join(par_dir, file_name)
+        return path_to_pdf_file, "PDF file generated successfully."

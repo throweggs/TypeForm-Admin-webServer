@@ -94,5 +94,4 @@ def sort_answers_into_persons(sorted_answers, typeform_data):
             persons_to_remove.append(key)
     for person in persons_to_remove:
         persons.pop(person)
-    print(persons)
     return persons

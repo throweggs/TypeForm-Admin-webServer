@@ -223,34 +223,52 @@ class Capitan:
     def upload_pdf(
         self,
         pdf_file_path,
-        doc_id,
+        details,
         customer_id,
         timestamp,
         expiration_date,
     ):
         """Upload PDF to Capitan."""
+
+        try:
+            template_id = int(
+                details.get("documents", {}).get("capitan_document_template_id", "-1")
+            )
+        except ValueError:
+            template_id = -1
+
+        if template_id <= 0:
+            return None, "No Document Template ID found."
+
+        if pdf_file_path is None or pdf_file_path == "":
+            return None, "No PDF file path found."
+
         url = self.url + "documents/"
         logging.info(f"URL: {'***'.join(url.split('hellocapitan'))}")
 
+        json_info = {
+            "document_template_id": template_id,
+            "participant_customer_id": int(customer_id),
+            "completed_by_customer_id": int(customer_id),
+        }
+
+        if timestamp is not None or timestamp != "":
+            json_info["completed_at"] = timestamp
+        if expiration_date is not None or expiration_date != "":
+            json_info["expiration_date"] = expiration_date
+
         create_response = requests.post(
             url,
-            json={
-                "document_template_id": doc_id,
-                "participant_customer_id": int(customer_id),
-                "completed_by_customer_id": int(customer_id),
-                # The following two parameters are optional
-                "completed_at": timestamp,
-                "expiration_date": expiration_date,
-            },
+            json=(json_info),
             headers=self.headers,
         )
+
         if create_response.status_code != 201:
-            logging.error(
-                f"Failed to create document on Capitan, status code: {create_response.status_code}"
-            )
+            rtn_text = f"Failed to create document on Capitan, status code: {create_response.status_code}"
+
             if create_response.status_code == 400:
-                logging.error(f"Error: {create_response.text}")
-            return
+                rtn_text = f"Error: {create_response.text}"
+            return create_response.status_code, rtn_text
 
         document_id = create_response.json()["id"]
         url = self.url + f"documents/{document_id}/attach-pdf/"
@@ -262,15 +280,12 @@ class Capitan:
             headers={"Authorization": f"Token {self.token}"},
         )
         if attach_pdf_response.status_code != 200:
-            logging.error(
-                f"Failed to attach PDF to document, status code: {attach_pdf_response.status_code}"
-            )
+            rtn_text = f"Failed to attach PDF to document, status code: {attach_pdf_response.status_code}"
             if attach_pdf_response.status_code == 400:
-                logging.error(f"Error: {attach_pdf_response.text}")
-            return
+                rtn_text = f"Error: {attach_pdf_response.text}"
+            return attach_pdf_response.status_code, rtn_text
 
-        logging.info(f"Document creation completed on Capitan. ID: {document_id}")
-        return "Document added to Capitan."
+        return attach_pdf_response.status_code, "Document added to Capitan."
 
 
 capitan = Capitan()
