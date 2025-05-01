@@ -1,21 +1,26 @@
 from django.shortcuts import render
 
-from endpoints.aws_api import aws_api_service as aws_api
-from endpoints.aws_api import logging
-from endpoints.django_tools import create_user, delete_all_users_except
+from endpoints.aws_api import aws_class, logging
+from endpoints.django_tools import create_user, delete_all_users_except, list_users
 
 
 def update_login():
     """
     Update the login for the Webserver.
     """
-    if aws_api.capitan_username == "" or aws_api.capitan_password == "":
-        logging.info("Capitan credentials not set")
+    logging.info("Updating logins")
+    list_users()
+
+    email = aws_class.get_secret("capitan_username")
+    password = aws_class.get_secret("capitan_password")
+
+    if "" in [email, password]:
+        logging.info("Update Login: Capitan credentials not set")
         return False
 
     try:
-        create_user(aws_api.capitan_username, aws_api.capitan_password)
-        delete_all_users_except(aws_api.capitan_username)
+        create_user(email, password)
+        delete_all_users_except(email)
     except Exception as e:
         logging.error("Error updating login: %s", e)
         return False

@@ -8,10 +8,15 @@
 <p class="display-5">{{context.information.form_name }} - Link Questions</p>
 
 <form id="{{id}}" action="{% url 'data_manager_pages' page=page typeform_id=typeform_id %}" method="post" class="">
+
     {% csrf_token %}
     <div class="col card">
         <div class="card-header">
             <h6>Please review the questions and choices from the Typeform form and assign them to the appropriate customer profile fields.</h6>
+            <hr>
+            <a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Cancel and back to the Home Page</a>
+            <a type="button" class="btn btn-secondary" href="{% url 'data_manager_pages' page=page|add:"-1" typeform_id=typeform_id %}">Cancel and back to the previous page</a>
+            <button type="submit" class="btn btn-primary">Save and Continue</button>
         </div>
         <div class="card-body">
             <div class="row">
@@ -19,7 +24,7 @@
                 <thead>
                     <tr>
                         <th class="col">Question Type</th>
-                        <th class="col-5">Question and Choices<br>
+                        <th class="col-4">Question and Choices<br>
                             <small>These are the questions asked in the Typeform form.
                         </th>
                         <th class="col">Push to Capitan</th>
@@ -45,39 +50,40 @@
                     {% if "_choice" in data.field_type %}
                         <tr class="table-primary">
                             <td>{{data.field_type|remove_characters:"_"}}</td>
-                            <td colspan=4>{{data.field_title}}</td>
+                            <td colspan=4>{{data.field_title|remove_dynamic_label}}</td>
                     {% elif data.field_type == "choice" %}
                         <tr class="table-light">
                             <td> -- choice</td>
-                            <td>{{data.field_title}}</td>
+                            <td>{{data.field_title|remove_dynamic_label}}</td>
                     {% elif "text" in data.field_type %}
                     <tr class="table-success">
                         <td>Text</td>
-                        <td>{{data.field_title}}</td>
+                        <td>{{data.field_title|remove_dynamic_label}}</td>
                     {% elif "date" in data.field_type %}
                         <tr class="table-warning">
                             <td>Date</td>
-                            <td>{{data.field_title}}</td>
+                            <td>{{data.field_title|remove_dynamic_label}}</td>
                     {% elif "phone_number" in data.field_type %}
                         <tr class="table-light">
                             <td>Phone Number</td>
-                            <td>{{data.field_title}}</td>
+                            <td>{{data.field_title|remove_dynamic_label}}</td>
                     {% elif "yes" in data.field_type %}
                         <tr class="table-danger">
                             <td>Yes No</td>
-                            <td>{{data.field_title}}</td>
+                            <td>{{data.field_title|remove_dynamic_label}}</td>
                     {% else %}
                         <tr class="table-info">
                             <td>{{ data.field_type|remove_characters:"_" }}</td>
-                            <td>{{data.field_title}}</td>
+                            <td>{{data.field_title|remove_dynamic_label}}</td>
                     {% endif %}
 
                     {% if "_choice" not in data.field_type %}
                     <td>
 
                     <div class="form-check form-switch">
-
+                        <span data-bs-toggle="checkbox" data-bs-target="{{typeform_id}}_save_to_pdf">
                         <input class="form-check-input" type="checkbox" id="{{typeform_id}}_push_me" name="{{typeform_id}}_push_me" data-bs-toggle="collapse" data-bs-target="#assigned_customer_{{typeform_id}}" {% if data.push_me %} checked {% endif %}>
+                        </span>
                     </div>
                     </td>
 
@@ -85,14 +91,19 @@
                         <div class="row collapse {% if data.push_me %} show {% endif %}" id="assigned_customer_{{typeform_id}}">
                         <div class="col-3">
                             <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" id="{{typeform_id}}_save_to_pdf" name="{{typeform_id}}_save_to_pdf" data-bs-toggle="collapse" {% if data.save_to_pdf %} checked {% endif %}>
+                                <input class="form-check-input" type="checkbox" id="{{typeform_id}}_save_to_pdf" name="{{typeform_id}}_save_to_pdf" data-bs-toggle="collapse" 
+                                {% if data.push_me and data.save_to_pdf %}
+                                checked 
+                                {% elif not data.save_to_pdf or not data.push_me %} 
+                                ""
+                                {% endif %}>
                                 <label class="form-check-label" for="{{typeform_id}}_save_to_pdf">
                                     Save to PDF <label>
                             </div>
                         </div>
-                            <div class="col-3">
+                            <div class="col-4">
 
-                            {% for person, details in context.persons.items %}
+                            {% for person, details in context.persons|limit_to_number_of_persons:4 %}
                                 {% if details.active %}
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="radio" 
@@ -119,8 +130,8 @@
                                 </div>
                             </div> 
 
-                            <div class="col-6">
-                                <label for="{{typeform_id}}_capitan_field_to_update">To which customer profile field should this data be attached...</label>
+                            <div class="col-5">
+                                <label for="{{typeform_id}}_capitan_field_to_update">Assign to Capitan Field...</label>
                                 <select class="form-select" name="{{typeform_id}}_capitan_field_to_update" id="{{typeform_id}}_capitan_field_to_update">
                                     <option value="">Leave Unassigned: Response will just be save to pdf, if option is selected.</option>
 
@@ -162,7 +173,6 @@
     </div>
 </form>
 <br>
-
 
 {% endblock %}
 

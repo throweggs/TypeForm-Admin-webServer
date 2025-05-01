@@ -36,7 +36,7 @@ def delete_all_users_except(name):
         if user.username != name:
             delete_user(user.username)
 
-    logging.info(f"Finished Removing: User '{name}'")
+    logging.info(f"Finished Removing All Users Except '{hide_email(name)}'")
     list_users()
     return
 
@@ -86,20 +86,28 @@ def list_users():
     text = "Current List of Users:"
     for user in users:
         user = user.username
-        try:
-            email_username, email_domain = user.split("@")
-            email_domain, email_tld = email_domain.split(".")
-        except ValueError:
-            email = user[:1] + "*" * (len(user) - 1)
-        else:
-            email = (
-                email_username[:1]
-                + "*" * (len(email_username) - 1)
-                + "@"
-                + email_domain[:1]
-                + "*" * (len(email_domain) - 1)
-                + "."
-                + email_tld
-            )
+        email = hide_email(user)
         text += f" | {email}"
     logging.info(text)
+
+
+def hide_email(user):
+    """
+    Hide the email address.
+    """
+    try:
+        email_username, email_domain = user.split("@")
+        email_domain, email_tld = email_domain.split(".")
+    except ValueError:
+        email = user[:1] + "*" * (len(user) - 1)
+    else:
+        email = (
+            email_username[:1]
+            + "*" * (len(email_username) - 1)
+            + "@"
+            + email_domain[:1]
+            + "*" * (len(email_domain) - 1)
+            + "."
+            + email_tld
+        )
+    return email

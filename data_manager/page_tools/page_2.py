@@ -72,4 +72,5 @@ def process_page_2(post_request, typeform_data):
         )
 
         typeform_data["fields"][question_id] = field
+
     return typeform_data

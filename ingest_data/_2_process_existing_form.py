@@ -4,8 +4,7 @@ This module contains the function that processes the data from the Typeform webh
 
 from datetime import datetime as dt
 
-from endpoints.aws_api import aws_api_service as aws_api
-from endpoints.aws_api import logging
+from endpoints.aws_api import aws_class, logging
 from ingest_data._1_process_new_form import attach_fields_from_new_form
 
 from ._3_sort_answers import sort_answers, sort_answers_into_persons
@@ -23,26 +22,26 @@ def process_existing_form(typeform_id, data):
         Writes back to the s3 file.
     """
     logging.info("Processing Existing Form: %s", typeform_id)
-    typeform_data = aws_api.read_json_file(typeform_id)
+    typeform_data = aws_class.read_json_file(typeform_id)
     new_data_found = False
 
     if data == {} or data is None:
         logging.info("No Answers Found, Will not proceed with send data to Capitan.")
         typeform_data["fields"] = {}
         history_text = "No Answers found, Will not proceed with send data to Capitan."
-        typeform_data["information"]["history"] = aws_api.insert_history_json_file(
+        typeform_data["information"]["history"] = aws_class.insert_history_json_file(
             history_text, typeform_data["information"]["history"]
         )
-        return history_text
+        return 400, history_text
 
     if typeform_data.get("fields", {}) == {} or typeform_data.get("fields", {}) is None:
         logging.info("No fields found, Will not proceed with send data to Capitan.")
         typeform_data["fields"] = {}
         history_text = "No fields found, Will not proceed with send data to Capitan."
-        typeform_data["information"]["history"] = aws_api.insert_history_json_file(
+        typeform_data["information"]["history"] = aws_class.insert_history_json_file(
             history_text, typeform_data["information"]["history"]
         )
-        return history_text
+        return 400, history_text
 
     else:
         for field in data.get("definition", {}).get("fields", {}):
@@ -62,13 +61,13 @@ def process_existing_form(typeform_id, data):
         datetime_now = dt.now().strftime("%Y-%m-%d %H:%M:%S")
         logging.info("New data found, updating JSON file.")
         typeform_data["information"]["last_updated_at"] = datetime_now
-        typeform_data["information"]["history"] = aws_api.insert_history_json_file(
+        typeform_data["information"]["history"] = aws_class.insert_history_json_file(
             "New Data Fields Found and added to Form.",
             typeform_data["information"]["history"],
         )
         submitted_at = data.get("submitted_at")
         typeform_data["information"]["last_submission_at"] = submitted_at
-        aws_api.write_json_file(typeform_id, typeform_data)
+        aws_class.write_json_file(typeform_id, typeform_data)
 
     submitted_at = data.get("submitted_at")
     typeform_data["information"]["last_submission_at"] = submitted_at
@@ -81,14 +80,14 @@ def process_existing_form(typeform_id, data):
         persons, typeform_data, typeform_id, sorted_answers
     )
     # store response in the json file
-    typeform_data["information"]["history"] = aws_api.insert_history_json_file(
+    typeform_data["information"]["history"] = aws_class.insert_history_json_file(
         history_text, typeform_data["information"]["history"]
     )
     typeform_data["information"]["submissions_count"] += 1
-    aws_api.write_json_file(typeform_id, typeform_data)
+    aws_class.write_json_file(typeform_id, typeform_data)
     # save json to file
     logging.info("Existing form processed.")
-    return history_text
+    return 200, history_text
 
 
 def sort_answers_for_pdf(sorted_answers, typeform_data):

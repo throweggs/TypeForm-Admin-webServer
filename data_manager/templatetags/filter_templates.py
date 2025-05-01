@@ -191,6 +191,25 @@ def get_fields_dict(dictionary, capitan_key_data_fields, persons_data):
 
 
 @register.filter
+def limit_to_number_of_persons(persons, the_num):
+    """
+    Function will limit the number of persons to 4.
+    Args:
+        the_num: int - The number to limit to.
+    Returns:
+        int - The limited number.
+    """
+    count = 0
+    new_dict = {}
+    for id, person in persons.items():
+        if count >= the_num:
+            break
+        new_dict[id] = person
+        count += 1
+    return new_dict.items()
+
+
+@register.filter
 def sorted_fields(dictionary, person):
     """
     Function will sort the dictionary by the person the question is assigned to.
@@ -474,6 +493,33 @@ def paricipant_assigned_question(dictionary, question_id):
     dictionary = dictionary.get("assigned_questions")
     if question_id in dictionary.keys():
         return "checked"
+
+
+@register.filter
+def remove_dynamic_label(the_string):
+    """
+    Function will remove the dynamic label from the string.
+    Args:
+        the_string: str - The string to remove the dynamic label from.
+    Returns:
+        str - The string with the dynamic label removed.
+    """
+
+    if isinstance(the_string, str):
+        while "{{field:" in the_string:
+            start = the_string.split("{{field:", 1)[0]
+
+            end = the_string.split("}}", 1)[1]
+
+            the_string = start + "[dynamic_field]" + end
+        return (
+            the_string.replace("_", " ")
+            .title()
+            .replace("'S ", "'s ")
+            .replace("'T ", "'t ")
+            .replace("'D ", "'d ")
+        )
+    return the_string
 
 
 @register.simple_tag

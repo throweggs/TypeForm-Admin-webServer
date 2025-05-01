@@ -4,8 +4,7 @@ This module processes the new form ingested from Typeform and writes the keys to
 
 from datetime import datetime as dt
 
-from endpoints.aws_api import aws_api_service as aws_api
-from endpoints.aws_api import logging
+from endpoints.aws_api import aws_class, logging
 from endpoints.file_tools import get_fields_dict
 
 
@@ -14,33 +13,47 @@ def process_new_form(definition_id, data):
     Function processes the new form ingested from Typeform and writes the keys to a new json file.
     """
     title = data.get("definition").get("title", "Typeform Form")
+    title = title.replace("/", "-").replace("\\", "-")
+    title = title.replace('"', "").replace("'", "")
     hidden_fields = data.get("hidden", {})
+    try:
+        len_hidden_fields = len(hidden_fields)
+    except TypeError:
+        len_hidden_fields = 0
+
     fields = data.get("definition").get("fields", {})
+    try:
+        len_fields = len(fields)
+    except TypeError:
+        len_fields = 0
     logging.info(f"Title: {title}")
     typeform_data = {
         "information": {
-            "form_name": title,
+            "form_name": title.title(),
             "typeform_id": definition_id,
             "created_at": dt.now().strftime("%Y-%m-%d %H:%M:%S"),
             "last_updated_at": dt.now().strftime("%Y-%m-%d %H:%M:%S"),
             "last_submission_at": dt.now().strftime("%Y-%m-%d %H:%M:%S"),
             "submissions_count": 0,
-            "history": aws_api.insert_history_json_file("File Created", []),
+            "history": aws_class.insert_history_json_file("File Created", []),
         },
         "fields": {},
         "link_profiles": {},
         "answers": {},
     }
-    text = f"Form ID: {definition_id}: Form Title: '{title}'. \n {len(fields)} fields and {len(hidden_fields)} hidden fields found"
+    text = f"Form ID: {definition_id}: Form Title: '{title}'. \n {len_fields} fields and {len_hidden_fields} hidden fields found"
+    if len_fields == 0:
+        return 204, "No Content"
+
     typeform_data = attach_fields_from_new_form(typeform_data, hidden_fields, fields)
     typeform_data = attach_dictionaries(typeform_data)
-    typeform_data["information"]["history"] = aws_api.insert_history_json_file(
+    typeform_data["information"]["history"] = aws_class.insert_history_json_file(
         text, typeform_data["information"]["history"]
     )
 
-    aws_api.create_json_file(definition_id, typeform_data)
+    aws_class.create_json_file(definition_id, typeform_data)
     logging.info("New form created.")
-    return text
+    return 201, text
 
 
 def attach_dictionaries(typeform_dict):
@@ -144,11 +157,19 @@ def attach_fields_from_new_form(typeform_dict, hidden_fields, fields):
         hidden_fields: list - A list of the hidden fields.
         fields: list - A list of the fields.
     """
+    try:
+        len(fields)
+    except TypeError:
+        logging.info("No fields found.")
+        return typeform_dict
+
     if fields == {} or fields is None:
         logging.info("No fields found.")
     else:
         for field in fields:
             title = field.get("title", "")
+            title = title.replace("\\*", "")
+            title = title.replace("*", "")
 
             field_id = field.get("id", "")
             standard_fields = get_fields_dict()

@@ -10,18 +10,14 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
-import os
 import secrets
 import string
 from pathlib import Path
 
-from endpoints.aws_api import aws_api_service as aws_api
-from endpoints.aws_api import logging
+from endpoints.aws_api import aws_class
 
-c = string.ascii_letters + string.digits + string.punctuation
-
-
-SECRET_KEY = "".join(secrets.choice(c) for i in range(67))
+DIGITS = string.ascii_letters + string.digits
+SECRET_KEY = "".join(secrets.choice(DIGITS) for i in range(67))
 
 
 # from django.contrib.auth.models import User
@@ -40,35 +36,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = False
 
 
-trusted_address = ["http://localhost:8080"]
-dns_address = aws_api.get_alb_dns()
-if isinstance(dns_address, str):
-    dns_address = [dns_address]
-for each in dns_address:
-    if each != "":
-        trusted_address.append(f"https://{each}")
-
-eips = aws_api.get_eips()
-if isinstance(eips, str):
-    eips = [eips]
-for each in eips:
-    if each != "":
-        trusted_address.append(f"https://{each}")
-
-domain_names = aws_api.get_domain_names()
-
-if isinstance(domain_names, str):
-    domain_names = [domain_names]
-for each in domain_names:
-    if each != "":
-        trusted_address.append(f"https://{each}:2013")
-
-
-logging.info(f" Trusted Locations: {trusted_address}")
-
-
 ALLOWED_HOSTS = ["*"]
-CSRF_TRUSTED_ORIGINS = trusted_address
+CSRF_TRUSTED_ORIGINS = aws_class.create_trusted_addresses()
 
 
 INSTALLED_APPS = [
@@ -89,7 +58,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
-    # "django.middleware.csrf.CsrfViewMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -170,3 +139,4 @@ WHITENOISE_ROOT = STATIC_ROOT / "root"
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 10240

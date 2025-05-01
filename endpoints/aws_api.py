@@ -19,183 +19,139 @@ class AwsApiService:
 
     def __init__(self):
         self.secret_name = "Typeform_Integration_Webserver"
-        self.region_name = "eu-west-2"
-        self.session = None
-        self.secrets_manager_client = None
-        self.s3_client = None
-        self.create_session()
-        self.typeform_key = self.get_secrets("typeform_key")
-        self.capitan_username = self.get_secrets("capitan_username")
-        self.capitan_password = self.get_secrets("capitan_password")
-        self.ingest_address = self.create_ingest_address()
-        self.webserver_service = os.getenv("TF_WEBSERVER_SERVICE_NAME", "")
-        self.webserver_port = os.getenv("TF_WEBSERVER_SERVICE_PORT", "8080")
-        self.bucket_names = {
-            "json": os.getenv("TF_JSON_BUCKET", "tf-typeform-json-bucket"),
-        }
 
-        # self.download_all_files_at_launch()
+        self.ingest_address = os.getenv("TF_INGEST_ADDRESS", "")
+        self.region_name = "eu-west-2"
+        self.secrets = {}
+        self.default_keys = {
+            "capitan_username": "",
+            "capitan_password": "",
+            "typeform_key": "",
+            "ingest_address": "",
+        }
 
     def create_ingest_address(self):
         """
         Create the ingest address.
         """
+        logging.info("Creating Ingest Address")
+        port = os.getenv("TF_WEBSERVER_SERVICE_PORT", "8000")
+
+        ingest_address = os.getenv("TF_INGEST_ADDRESS", "")
+        if ingest_address != "":
+            return ingest_address
         domain_names = self.get_domain_names()
         if isinstance(domain_names, list) and len(domain_names) > 0:
-            return f"https://{domain_names[0]}/hook"
+            return f"https://{domain_names[0]}:{port}/hook"
         if isinstance(domain_names, str) and str(domain_names) != "":
-            return f"https://{domain_names}/hook"
-        return "http://localhost:8080/hook"
+            return f"https://{domain_names}:{port}/hook"
+        return f"http://localhost:{port}/hook"
 
-    def create_session(self):
+    def get_secret(self, secret_key):
         """
-        Create a session with the AWS services.
+        Get the secret from AWS Secrets Manager.
         """
+        logging.info("Secret Manager: Getting '%s'", secret_key)
         try:
-            self.created_session = session.Session()
-        except ClientError as e:
-            logging.error("Error creating session: %s", e)
-            raise e
-        except NoCredentialsError as e:
-            logging.error("Error creating session: %s", e)
-            raise e
-        else:
-            logging.info("Session created")
-            self.session = self.created_session
-            self.start_s3_client(self.session)
-            self.start_secret_manager_client(self.session)
-
-    def start_s3_client(self, the_session):
-        """
-        Create a client for S3.
-        """
-        try:
-            self.s3_client = the_session.client(
-                service_name="s3",
-                region_name=self.region_name,
-            )
-        except ClientError as e:
-            raise e
-        except NoCredentialsError as e:
-            raise e
-        except Exception as e:
-            logging.error("Error starting S3 client")
-            raise e
-        else:
-            logging.info("S3 client created")
-
-    def start_secret_manager_client(self, the_session):
-        """
-        Setup the AWS Secrets Manager client.
-        """
-
-        try:
-            self.secrets_manager_client = the_session.client(
+            secrets_manager_client = client(
                 service_name="secretsmanager",
                 region_name=self.region_name,
                 endpoint_url="https://secretsmanager.eu-west-2.amazonaws.com",
             )
-        except ClientError as e:
-            raise e
-        except NoCredentialsError as e:
-            raise e
-        except Exception as e:
-            logging.error("Error starting Secrets Manager client")
-            raise e
-        else:
-            logging.info("--- Secrets Manager client started")
+        except (ClientError, NoCredentialsError) as e:
+            logging.error("Secret Manager: client error: %s", e)
+            return ""
 
-    def get_secrets(self, secret_key):
-        """
-        Get the secret from AWS Secrets Manager.
-        """
-        if self.session is None:
-            self.session = self.create_session()
         try:
-            get_secret_value_response = self.secrets_manager_client.get_secret_value(
+            get_secret_value_response = secrets_manager_client.get_secret_value(
                 SecretId=self.secret_name
             )
-        except ClientError as e:
-            logging.error("Error getting secret value")
-            logging.error(e)
-            if secret_key == "":
-                return {}
-            else:
-                # return the secret for the specified key
-                return ""
+        except (ClientError, NoCredentialsError) as e:
+            logging.error("Secret Manager: Getting Secret error: %s", e)
+            return ""
 
-        except NoCredentialsError as e:
-            logging.error("No credentials error")
-            logging.error(e)
-            if secret_key == "":
-                # return all secrets
-                return {}
-            else:
-                # return the secret for the specified key
-                return ""
+        rtn_secrets = json.loads(get_secret_value_response["SecretString"])
+        # return the secret for the specified key
+        logging.info("Secret Manger:  '%s' retrieved", secret_key)
+        return rtn_secrets.get(secret_key, "")
 
-        secrets = json.loads(get_secret_value_response["SecretString"])
-
-        if secret_key == "":
-            # return all secrets
-            logging.info("All Secrets retrieved")
-            return secrets
-        else:
-            # return the secret for the specified key
-            logging.info("Secret '%s' retrieved", secret_key)
-
-            return secrets[secret_key]
-
-    def update_secrets(self, data_use, new_data):
+    def update_secrets(self, the_key, the_val):
         """
         Update the secret in AWS Secrets Manager.
         """
-        secrets = self.get_secrets("")
-        if secrets == {} or secrets == "":
+        logging.info("Updating Secret '%s'", the_key)
+        try:
+            secrets_manager_client = client(
+                service_name="secretsmanager",
+                region_name=self.region_name,
+                endpoint_url="https://secretsmanager.eu-west-2.amazonaws.com",
+            )
+        except (ClientError, NoCredentialsError) as e:
+            logging.error("Secret Manager: client error: %s", e)
             return False
 
-        if "capitan" in data_use:
-            secrets["capitan_username"] = new_data[0]
-            secrets["capitan_password"] = new_data[1]
-        elif "typeform" in data_use:
-            secrets["typeform_key"] = new_data
-        self.secrets_manager_client.update_secret(
-            SecretId=self.secret_name, SecretString=json.dumps(secrets)
-        )
-        logging.info("Secret '%s' updated", data_use)
+        secrets = {}
+
+        for key in self.default_keys:
+            secrets[key] = self.get_secret(key)
+
+        if "capitan" in the_key:
+            secrets["capitan_username"] = the_val[0]
+            secrets["capitan_password"] = the_val[1]
+        elif "typeform" in the_key:
+            secrets["typeform_key"] = the_val
+        elif "ingest_address" in the_key:
+            secrets["ingest_address"] = the_val
+        try:
+            secrets_manager_client.update_secret(
+                SecretId=self.secret_name, SecretString=json.dumps(secrets)
+            )
+        except (ClientError, NoCredentialsError) as e:
+            logging.error("Secret Manager: update secret error: %s", e)
+            return False
         return True
+
+    def get_bucket_name(self, s3_client, bucket_type):
+        """
+        Get the bucket name.
+        """
+        try:
+            buckets = s3_client.list_buckets()
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error("S3: List Bucket error: %s", e)
+            return ""
+
+        for bucket in buckets.get("Buckets", []):
+            if bucket_type in bucket.get("Name", ""):
+                return bucket.get("Name", "")
+        return ""
 
     def get_bucket_items(self, bucket_type):
         """
         Get the list of buckets.
         """
-        logging.info("Getting items from Bucket '%s'", self.bucket_names[bucket_type])
+        logging.info("Getting items from Bucket '%s'", bucket_type)
 
-        response = {}
         try:
-            if self.s3_client is None:
-                self.create_session()
-            else:
-                response = self.s3_client.list_objects_v2(
-                    Bucket=self.bucket_names.get(bucket_type)
-                )
-        except ClientError as e:
-            logging.info("S3 Client: Retrieving bucket items Failed: %s", e)
-            return {}
-        except NoCredentialsError as e:
-            logging.info("S3 Client: Retrieving bucket items Failed: %s", e)
-            return {}
-        except ParamValidationError as e:
-            logging.info("S3 Client: Retrieving bucket items Failed: %s", e)
-            return {}
-        except Exception as e:
-            logging.info("S3 Client: Retrieving bucket items Failed: %s", e)
-            return {}
-        else:
-            logging.info(
-                "--- List of items retrieved from Bucket '%s'",
-                self.bucket_names[bucket_type],
+            s3_client = client(
+                service_name="s3",
+                region_name=self.region_name,
             )
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error("S3: Client error: %s", e)
+            return []
+
+        bucket_name = self.get_bucket_name(s3_client, bucket_type)
+        if bucket_name == "":
+            logging.error("S3: Bucket '%s' not found", bucket_type)
+            return []
+
+        try:
+            response = s3_client.list_objects_v2(Bucket=bucket_name)
+        except (ClientError, NoCredentialsError, ParamValidationError, Exception) as e:
+            logging.info("S3 Client: listing objects Failed: %s", e)
+            return []
+        logging.info("--- List of items retrieved from Bucket '%s'", bucket_type)
         return response.get("Contents", [])
 
     def check_if_json_object_exists(self, file_name):
@@ -212,57 +168,55 @@ class AwsApiService:
         """
         Upload a file to S3.
         """
-        logging.info("Uploading %s to '%s'", file_name, self.bucket_names[bucket_type])
+        logging.info("Uploading %s", file_name)
+
+        try:
+            s3_client = client(
+                service_name="s3",
+                region_name=self.region_name,
+            )
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error("S3: Client error: %s", e)
+            return False
+
+        bucket_name = self.get_bucket_name(s3_client, bucket_type)
+
+        if bucket_name == "":
+            logging.error("S3: Bucket '%s' not found", bucket_type)
+            return False
+
         location = os.path.join("static", bucket_type, file_name)
-        response = {}
-        try:
-            if self.s3_client is None:
-                self.create_session()
-            else:
-                response = self.s3_client.upload_file(
-                    location, self.bucket_names[bucket_type], file_name
-                )
-        except ClientError as e:
-            logging.error("S3 Upload File Error: %s", e)
-            return False
-        except NoCredentialsError as e:
-            logging.error("S3 Upload File Error: %s", e)
-            return False
-        except ParamValidationError as e:
-            logging.error("S3 Upload File Error: %s", e)
-            return False
-        except Exception as e:
-            logging.error("S3 Upload File Error: %s", e)
-            return False
-        logging.info(
-            "--- File '%s' uploaded to '%s'", file_name, self.bucket_names[bucket_type]
-        )
-        return response
 
-    def download_file(self, bucket_name, file_name, local_location):
-        """
-        Download a file from S3.
-        """
-        logging.info("Downloading '%s' to '%s'", file_name, local_location)
-        response = {}
         try:
-            if self.s3_client is None:
-                self.create_session()
-            else:
-                response = self.s3_client.download_file(
-                    bucket_name, file_name, local_location
-                )
-        except ClientError as e:
-            logging.error(e)
-            return False
-        except NoCredentialsError as e:
-            logging.error(e)
-            return False
-        except Exception as e:
-            logging.error(e)
+            s3_client.upload_file(location, bucket_name, file_name)
+        except (ClientError, NoCredentialsError, ParamValidationError, Exception) as e:
+            logging.error("S3: Upload File Error: %s", e)
             return False
 
-        return response
+        logging.info("--- File '%s' uploaded to '%s'", file_name, bucket_name)
+        return True
+
+    # def download_file(self, bucket_name, file_name, local_location):
+    #     """
+    #     Download a file from S3.
+    #     """
+    #     logging.info("Downloading '%s' to '%s'", file_name, local_location)
+    #     response = {}
+    #     try:
+    #         s3_client = client(
+    #             service_name="s3",
+    #             region_name=self.region_name,
+    #         )
+    #     except (ClientError, NoCredentialsError, Exception) as e:
+    #         logging.error("S3: Client error: %s", e)
+    #         return False
+    #     try:
+    #         response = s3_client.download_file(bucket_name, file_name, local_location)
+    #     except (ClientError, NoCredentialsError, Exception) as e:
+    #         logging.error("S3: Download File (%s) error: %s", file_name, e)
+    #         return False
+
+    #     return response
 
     def insert_history_json_file(self, history_text, history):
         """
@@ -282,51 +236,61 @@ class AwsApiService:
             logging.info("--- No content to write")
             return False
         file_name = file_name + ".json"
-        bucket_name = self.bucket_names["json"]
         content = json.dumps(content, indent=4).encode("utf-8")
 
         try:
-            if self.s3_client is None:
-                self.create_session()
-            else:
-                self.s3_client.put_object(
-                    Body=content, Bucket=bucket_name, Key=file_name
-                )
-        except ClientError as e:
-            logging.error("S3 Writing to File Error: %s", e)
+            s3_client = client(
+                service_name="s3",
+                region_name=self.region_name,
+            )
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error("S3: Client error: %s", e)
             return False
-        except Exception as e:
-            logging.error("S3 Writing to File Error: %s", e)
+
+        bucket_name = self.get_bucket_name(s3_client, "json")
+        if bucket_name == "":
+            logging.error("S3: Bucket '%s' not found", "json")
             return False
-        else:
-            logging.info("--- File '%s' written to '%s'", file_name, "json")
-            return True
+
+        try:
+            s3_client.put_object(Body=content, Bucket=bucket_name, Key=file_name)
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error("S3: Client error: %s", e)
+            return False
+
+        logging.info("--- File '%s' written to '%s'", file_name, "json")
+        return True
 
     def read_json_file(self, file_name):
         """
         Read a file from S3.
         """
-        bucket_name = self.bucket_names["json"]
-
         if not file_name.endswith(".json"):
             file_name = file_name + ".json"
-        logging.info("Reading '%s' from '%s'", file_name, bucket_name)
-        response = {}
+        logging.info("Reading '%s'", file_name)
         try:
-            if self.s3_client is None:
-                self.create_session()
-            else:
-                response = self.s3_client.get_object(Bucket=bucket_name, Key=file_name)
-        except ClientError as e:
-            logging.error(e)
+            s3_client = client(
+                service_name="s3",
+                region_name=self.region_name,
+            )
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error("S3: Client error: %s", e)
             return {}
-        except Exception as e:
-            logging.error(e)
+        bucket_name = self.get_bucket_name(s3_client, "json")
+        try:
+            response = s3_client.get_object(Bucket=bucket_name, Key=file_name)
+
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error("S3: get object (%s) error: %s", file_name, e)
             return {}
 
-        logging.info("--- File '%s' read from '%s'", file_name, "json")
-        content = response.get("Body", {}).read().decode("utf-8")
-        return json.loads(content)
+        logging.info("File '%s' read.", file_name)
+        try:
+            content = json.loads(response.get("Body", {}).read().decode("utf-8"))
+        except json.JSONDecodeError as e:
+            logging.error("S3: JSON decode error: %s", e)
+            return {}
+        return content
 
     def create_json_file(self, typeform_id, typeform_data):
         """
@@ -338,10 +302,11 @@ class AwsApiService:
             json.dump(typeform_data, file, indent=4)
 
         logging.info("---Uploading JSON to S3")
-        self.upload_file(f"{typeform_id}.json", "json")
-        logging.info("---JSON saved and uploaded")
+        if self.upload_file(f"{typeform_id}.json", "json"):
+            logging.info("---JSON saved and uploaded")
+        else:
+            logging.info("---JSON file created but not uploaded")
 
-        # Remove the local file after uploading to S3
         os.remove(file_path)
         return
 
@@ -351,53 +316,57 @@ class AwsApiService:
         """
         logging.info("---Deleting JSON file")
         file_name = f"{typeform_id}.json"
-        bucket_name = self.bucket_names["json"]
         try:
-            if self.s3_client is None:
-                self.create_session()
-            else:
-                self.s3_client.delete_object(Bucket=bucket_name, Key=file_name)
-        except ClientError as e:
-            logging.error("S3 Deleting File Error: %s", e)
+            s3_client = client(
+                service_name="s3",
+                region_name=self.region_name,
+            )
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error("S3: Client error: %s", e)
             return False
-        except Exception as e:
-            logging.error("S3 Deleting File Error: %s", e)
+        bucket_name = self.get_bucket_name(s3_client, "json")
+        if bucket_name == "":
+            logging.error("S3: Bucket '%s' not found", "json")
             return False
-        else:
-            logging.info("--- File '%s' deleted from '%s'", file_name, "json")
-            return True
+        try:
+            s3_client.delete_object(Bucket=bucket_name, Key=file_name)
+
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error("S3: delete object (%s) error: %s", file_name, e)
+            return False
+        logging.info("--- File '%s' deleted from '%s'", file_name, "json")
         return True
 
-    def download_all_files_at_launch(self):
-        """
-        Download all various files at launch.
-        """
-        logging.info("Downloading all files at launch")
-        for bucket_type, bucket_name in self.bucket_names.items():
-            if bucket_type == "json":
-                continue
-            folder_name = os.path.join("static", bucket_type)
-            if not os.path.exists(folder_name):
-                logging.info("Creating local folder '%s'", folder_name)
-                os.makedirs(folder_name)
+    # def download_all_files_at_launch(self):
+    #     """
+    #     Download all various files at launch.
+    #     """
+    #     logging.info("---Downloading all files at launch")
+    #     for bucket_type, bucket_name in self.bucket_names.items():
+    #         if bucket_type == "json":
+    #             continue
+    #         folder_name = os.path.join("static", bucket_type)
+    #         if not os.path.exists(folder_name):
+    #             logging.info("Creating local folder '%s'", folder_name)
+    #             os.makedirs(folder_name)
 
-            bucket_items = self.get_bucket_items(bucket_type)
-            if bucket_items is False:
-                logging.info("Bucket '%s' does not exist", bucket_name)
-                return False
-            for item in bucket_items:
-                file_name = item["Key"]
-                if file_name.endswith(bucket_type):
-                    location = os.path.join(folder_name, file_name)
-                    try:
-                        self.download_file(bucket_name, file_name, location)
-                    except FileNotFoundError as e:
-                        logging.info(e)
-                        return False
-                    except Exception as e:
-                        logging.info(e)
-                        return False
-        return True
+    #         bucket_items = self.get_bucket_items(bucket_type)
+    #         if bucket_items is False:
+    #             logging.info("Bucket '%s' does not exist", bucket_name)
+    #             return False
+    #         for item in bucket_items:
+    #             file_name = item["Key"]
+    #             if file_name.endswith(bucket_type):
+    #                 location = os.path.join(folder_name, file_name)
+    #                 try:
+    #                     self.download_file(bucket_name, file_name, location)
+    #                 except FileNotFoundError as e:
+    #                     logging.info(e)
+    #                     return False
+    #                 except Exception as e:
+    #                     logging.info(e)
+    #                     return False
+    #     return True
 
     def get_alb_dns(self):
         """
@@ -405,25 +374,22 @@ class AwsApiService:
         """
         logging.info("Getting ALB DNS")
         # Initialize the ELBv2 client
-        elbv2_client = client(service_name="elbv2", region_name=self.region_name)
-
-        # Describe the load balancers
         lb_name = []
         try:
+            elbv2_client = client(service_name="elbv2", region_name=self.region_name)
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error("ELB: Client error: %s", e)
+            return ""
+
+        try:
             response = elbv2_client.describe_load_balancers()
-        except ClientError as e:
-            logging.error(" Error: %s", e)
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error(" Error describe load balancers: %s", e)
             return ""
-        except NoCredentialsError as e:
-            logging.error(" No credentials error: %s", e)
-            return ""
-        except Exception as e:
-            logging.error(" Error: %s", e)
-            return ""
-        else:
-            for lb in response["LoadBalancers"]:
-                if "tf-alb" in lb["DNSName"]:
-                    lb_name.append(lb["DNSName"])
+
+        for lb in response["LoadBalancers"]:
+            if "tf-alb" in lb["DNSName"]:
+                lb_name.append(lb["DNSName"])
 
         logging.info("Load Balancer DNS: %s", lb_name)
         return lb_name
@@ -432,20 +398,17 @@ class AwsApiService:
         """
         Get the Elastic IP address.
         """
+        logging.info("Getting Elastic IPs")
         eips = []
-        ec2_client = None
-
-        addresses_dict = {}
         try:
-            if ec2_client is None:
-                self.create_session()
-            else:
-                addresses_dict = ec2_client.describe_addresses()
-        except ClientError as e:
-            logging.error("EC2 ClientError: %s", e)
+            ec2_client = client(service_name="ec2", region_name=self.region_name)
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error("EC2: Client error: %s", e)
             return []
-        except NoCredentialsError as e:
-            logging.error("EC2 NoCredentialsError: %s", e)
+        try:
+            addresses_dict = ec2_client.describe_addresses()
+        except (ClientError, NoCredentialsError, Exception) as e:
+            logging.error("EC2: describe addresses error: %s", e)
             return []
 
         for eip_dict in addresses_dict.get("Addresses", []):
@@ -457,41 +420,63 @@ class AwsApiService:
         """
         Get the domain names.
         """
+        logging.info("Getting Domain Names")
         domain_names = []
-        route53_client = None
         try:
-            if self.session is None:
-                self.create_session()
-            else:
-                route53_client = self.session.client(
-                    service_name="route53",
-                    region_name=self.region_name,
-                )
-        except ClientError as e:
+            route53_client = client(
+                service_name="route53",
+                region_name=self.region_name,
+            )
+        except (ClientError, NoCredentialsError, Exception) as e:
             logging.error("R53: Client error: %s", e)
-        except NoCredentialsError as e:
-            logging.error("R53: No credentials error: %s", e)
-        except Exception as e:
-            logging.error(" Error: %s", e)
-        else:
-            logging.info("Route53 client started")
+            return []
 
         response = {}
         try:
-            if route53_client is not None:
-                response = route53_client.list_hosted_zones()
-        except NoCredentialsError:
-            logging.error(" No credentials error")
+            response = route53_client.list_hosted_zones()
+        except (ClientError, NoCredentialsError) as e:
+            logging.error("R53: listed hosted zones error: %s", e)
             return []
-        else:
-            for domain in response.get("HostedZones", []):
-                for domain_name in domain:
-                    domain_name = domain["Name"]
-                    if domain_name[-1] == ".":
-                        domain_name = domain_name[:-1]
-                domain_names.append(domain_name)
-            logging.info("Domain Name: %s", domain_name)
-            return domain_names
+
+        for domain in response.get("HostedZones", []):
+            for domain_name in domain:
+                domain_name = domain["Name"]
+                if domain_name[-1] == ".":
+                    domain_name = domain_name[:-1]
+            domain_names.append(domain_name)
+        logging.info("Domain Name: %s", domain_name)
+        return domain_names
+
+    def create_trusted_addresses(self):
+        """
+        Create the trusted addresses, list for Django CORS.
+        """
+
+        trusted_address = ["http://localhost:8080"]
+        dns_address = self.get_alb_dns()
+        if isinstance(dns_address, str):
+            dns_address = [dns_address]
+        for each in dns_address:
+            if each != "":
+                trusted_address.append(f"https://{each}")
+
+        eips = self.get_eips()
+        if isinstance(eips, str):
+            eips = [eips]
+        for each in eips:
+            if each != "":
+                trusted_address.append(f"https://{each}")
+
+        domain_names = self.get_domain_names()
+
+        if isinstance(domain_names, str):
+            domain_names = [domain_names]
+        for each in domain_names:
+            if each != "":
+                trusted_address.append(f"https://{each}:2013")
+
+        logging.info(" Trusted Locations: %s", trusted_address)
+        return trusted_address
 
 
-aws_api_service = AwsApiService()
+aws_class = AwsApiService()

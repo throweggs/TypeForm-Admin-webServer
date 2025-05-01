@@ -10,29 +10,44 @@
 {% block content %}
 <h1 class="display-1">Data Manager</h1>
 <p class="display-5">{{context.information.form_name }} - History</p>
+
+
 <table class="table">
     <thead>
         <tr>
-            <th>Time</th>
-            <th>Date</th>
-            <th>info</th>
+            <th colspan="1">Time</th>
+
+            <th colspan="1">Date</th>
+            <th colspan="6">info</th>
         </tr>
+    </thead>
     <tbody>
         {% for line in history %}
 
         <tr>
+
             {% for val in line|split_history_string %}
+            {% if val != "" %}
                 {% if forloop.first %}
-                    <th><strong>{{ val }}</strong></th>
-                {% else %}
-                <td>{{ val }}</td>
+                    <td colspan="1"><strong>{{ val }}</strong></td>
+                {% elif forloop.counter == 2 %}
+                    <td colspan="1"><strong>{{ val }}</strong></td>
                 {% endif %}
-                    
+            {% endif %}
             {% endfor %}
+
+            <td colspan="6">
+            {% for val in line|split_history_string %}
+            {% if val != "" and forloop.counter >= 3 %}
+                <div>{{ val }}</div>
+            {% endif %}
+            {% endfor %}
+            </td>
         </tr>
         {% endfor %}
 
     </tbody>
 </table>
+
 <a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Back to the Home Page</a>
 {% endblock%}

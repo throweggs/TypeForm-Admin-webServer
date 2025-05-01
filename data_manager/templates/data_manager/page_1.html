@@ -62,141 +62,132 @@
         </div>
     </div>
 </div>
-<p class="lead"> What data types and personal information are you collecting for each participant?</p>
-        <table class="table table-striped small">
-            <thead>
-                <tr>
-                    <th >#</th>
-                    <th >Active</th>
-                    {% comment %} <th >Label for Person Type</th> {% endcomment %}
-                    <th >Link Customer</th>
-                    <th >Document and Expiry</th>
-                    <th >Proficiencies</th>
-                    <th >Tags</th>
-                    <th colspan="2" >Alerts</th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for person, values in context.persons.items %}
-                <tr>
-                    <td>{{ forloop.counter }}</td colspan="1"></td>
-                    <td>
-                        
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="{{person}}_active" name="{{person}}_active" data-bs-toggle="text" data-bs-target="{{person}}_label" {% if values.active %} checked {% endif %}>
-                            <label class="form-check-label" for="{{person}}_active"></label>
-                        </div>
-                    </td>
-                    <td>
-                        <input type="text" class="form-control" placeholder="climber, novice, etc" id="{{person}}_label" name="{{person}}_label" value="{{values.label}}">
-                    </td>
-                    {% comment %} <td colspan="1">
-                        <label for="{{person}}_link_profiles">Select which person to link to this profile.</label>
-                        <select id="{{person}}_link_profiles" name="{{person}}_link_profiles" class="form-select">
-                            <option value="">Not Linked</option>
-                            {% for a_person, person_det in context.persons.items %}
-                                <option {% if a_person in person or not person_det.active %} 
-                                            value="" disabled
-                                        {% else %}
-                                            value="{{a_person}}" 
-                                            {% if a_person|match_ids:values.link_profiles %} 
-                                                selected
-                                            {% endif %}
-                                        {% endif%}>
-                                        {% if person_det.label %}
-                                            {{person_det.label}}
-                                        {% else %}
-                                            {{a_person}}
-                                        {% endif %}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        <p class="text-break">Only 1 person can be linked.<br>If a person is greyed out you wish to select: <br> Activate the person, Save, and then come back to this page.</p>
-                    </td> {% endcomment %}
-                    <td>
-                        <label for="{{person}}_document_template_selection">Document Template</label>
-                        <select class="form-select" name="{{person}}_capitan_document_template_id" id="{{person}}_document_template_selection">
-                            <option value="">Choose...</option>
-                            
-                            {% for id, doc in context.capitan_document_template_ids.items %} 
-                                <option value="{{id}}" {% if values.documents.capitan_document_template_id|match_ids:id %} selected {% else %}Nope {% endif %}> {{doc.type}}: {{doc.name}}</option>
-                            {% endfor %}
-                            <option value="-1">Don't Generate a PDF!</option>
-                        </select>
-                        <br>
-                        <label for="{{person}}_form_expiry_years">Years Valid For</label>
-                        <input type="number" class="form-control" id="{{person}}_form_expiry_years" name="{{person}}_form_expiry_years" value="{% if values.documents.form_expiry_years %}{{values.documents.form_expiry_years}}{%else%}0{% endif %}">
-                        <p>Set to "0" if you don't want to set an expiry date.<br>Instead the Document Template's expiry will be used.</p>
-                    </td>
-                    <td>
-                        {% for proficiency in context.proficiencies.results %}
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" 
-                                name="{{person}}_proficiency_{{proficiency.id}}" 
-                                id="{{person}}_proficiency_{{proficiency.id}}" 
-                                {% if proficiency.id in values.proficiencies %} checked {% endif %}>
-                                <label class="form-check-label" for="{{person}}_proficiencies_{{proficiency.id}}">{{proficiency.name}} <small style="color: #{{proficiency.icon_color_hex}};">({{proficiency.icon_initials}})</small></label>
-                            </div>
-                        {% endfor %}
-                    </td>
-                    <td>
-                        {% for tag in context.tags.results %}
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" 
-                                name="{{person}}_tag_{{tag.id}}" 
-                                id="{{participant}}_tag_{{tag.id}}" 
-                                {% if tag.id in values.tags %} checked {% endif %}>
-                                <label class="form-check-label" for="{{person}}_tag_{{tag.id}}">{{tag.name}}</label>
-                            </div>
-                        {% endfor %} 
-                    <td colspan="2">
-                        <div class="row">
-                            <div class="col-12">
-                                <input type="text" class="form-control" placeholder="Alert Text" 
-                                    name="{{person}}_alert_text" 
-                                    id="{{person}}_alert_text" 
-                                    value="{{values.alert.text}}"><br>
-                            </div>
-                            <div class="col-6">
-                                <input class="form-check-input" type="checkbox" 
-                                    name="{{person}}_prevent_check_in" 
-                                    id="{{person}}_prevent_check_in" 
-                                    {% if values.alert.prevent_check_in %} checked {% endif %}>
-                                <label class="form-check-label" for="{{person}}_{{tag_id}}">Prevent Customer from Checking In</label>
-                            </div>
-                            <div class="col-6">
-                                <label for="{{person}}_color_hex">Select Alert Colour:</label>
-                                <select id="{{person}}_color_hex" name="{{person}}_color_hex" class="form-select">
-                                    <option value="ff0000" {%if "ff0000"|match_ids:values.alert.color_hex %} selected {% endif %}>Red</option>
-                                    <option value="8b0000" {%if "8b0000"|match_ids:values.alert.color_hex %} selected {% endif %}>Dark Red</option>
-                                    <option value="ffa500" {%if "ffa500"|match_ids:values.alert.color_hex %} selected {% endif %}>Orange</option>
-                                    <option value="ffff00" {%if "ffff00"|match_ids:values.alert.color_hex %} selected {% endif %}>Yellow</option>
-                                    <option value="008000" {%if "008000"|match_ids:values.alert.color_hex %} selected {% endif %}>Green</option>
-                                    <option value="00ff00" {%if "00ff00"|match_ids:values.alert.color_hex %} selected {% endif %}>Lime</option>
-                                    <option value="00b3a7" {%if "00b3a7"|match_ids:values.alert.color_hex %} selected {% endif %}>Teal</option>
-                                    <option value="0000ff" {%if "0000ff"|match_ids:values.alert.color_hex %} selected {% endif %}>Blue</option>
-                                    <option value="000080" {%if "000080"|match_ids:values.alert.color_hex %} selected {% endif %}>Navy</option>
-                                    <option value="7fffd4" {%if "7fffd4"|match_ids:values.alert.color_hex %} selected {% endif %}>Aquamarine</option>
-                                    <option value="800080" {%if "800080"|match_ids:values.alert.color_hex %} selected {% endif %}>Purple</option>
-                                    <option value="dda0dd" {%if "dda0dd"|match_ids:values.alert.color_hex %} selected {% endif %}>Plum</option>
-                                    <option value="ffc0cb" {%if "ffc0cb"|match_ids:values.alert.color_hex %} selected {% endif %}>Pink</option>
-                                    <option value="ff1493" {%if "ff1493"|match_ids:values.alert.color_hex %} selected {% endif %}>Deep Pink</option>
-                                    <option value="a52a2a" {%if "a52a2a"|match_ids:values.alert.color_hex %} selected {% endif %}>Brown</option>
-                                    <option value="bdb76b" {%if "bdb76b"|match_ids:values.alert.color_hex %} selected {% endif %}>Khaki</option>
-                                    <option value="ffffff" {%if "ffffff"|match_ids:values.alert.color_hex %} selected {% endif %}>White</option>
-                                    <option value="000000" {%if "000000"|match_ids:values.alert.color_hex %} selected {% endif %}>Black</option>
-                                    <option value="808080" {%if "808080"|match_ids:values.alert.color_hex %} selected {% endif %}>Gray</option>
-                                </select>
-                            </div>
-                        </div>
-                    </td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
+<div class="col card">
+    <div class="card-header">
+        <p class="lead"> What data types and personal information are you collecting for each participant?</p>
+        <hr>
         <a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Cancel and back to the Home Page</a>
         <button type="submit" class="btn btn-primary">Save and Continue</button>
-    </form>
+    </div>
+    <div class="card-body">
+            <table class="table table-striped small">
+                <thead>
+                    <tr>
+                        <th >#</th>
+                        <th >Active</th>
+                        {% comment %} <th >Label for Person Type</th> {% endcomment %}
+                        <th >Link Customer</th>
+                        <th >Document and Expiry</th>
+                        <th >Proficiencies</th>
+                        <th >Tags</th>
+                        <th colspan="2" >Alerts</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for person, values in context.persons|limit_to_number_of_persons:4 %}
+
+                    <tr>
+                        <td>{{ forloop.counter }}</td colspan="1"></td>
+                        <td>
+                            
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="{{person}}_active" name="{{person}}_active" data-bs-toggle="text" data-bs-target="{{person}}_label" {% if values.active %} checked {% endif %}>
+                                <label class="form-check-label" for="{{person}}_active"></label>
+                            </div>
+                        </td>
+                        <td>
+                            <input type="text" class="form-control" placeholder="climber, novice, etc" id="{{person}}_label" name="{{person}}_label" value="{{values.label}}">
+                        </td>
+
+                        <td>
+                            <label for="{{person}}_document_template_selection">Document Template</label>
+                            <select class="form-select" name="{{person}}_capitan_document_template_id" id="{{person}}_document_template_selection">
+                                <option value="">Choose...</option>
+                                
+                                {% for id, doc in context.capitan_document_template_ids.items %} 
+                                    <option value="{{id}}" {% if values.documents.capitan_document_template_id|match_ids:id %} selected {% else %}Nope {% endif %}> {{doc.type}}: {{doc.name}}</option>
+                                {% endfor %}
+                                <option value="-1">Don't Generate a PDF!</option>
+                            </select>
+                            <br>
+                            <label for="{{person}}_form_expiry_years">Years Valid For</label>
+                            <input type="number" class="form-control" id="{{person}}_form_expiry_years" name="{{person}}_form_expiry_years" value="{% if values.documents.form_expiry_years %}{{values.documents.form_expiry_years}}{%else%}0{% endif %}">
+                            <p>Set to "0" if you don't want to set an expiry date.<br>Instead the Document Template's expiry will be used.</p>
+                        </td>
+                        <td>
+                            {% for proficiency in context.proficiencies.results %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" 
+                                    name="{{person}}_proficiency_{{proficiency.id}}" 
+                                    id="{{person}}_proficiency_{{proficiency.id}}" 
+                                    {% if proficiency.id in values.proficiencies %} checked {% endif %}>
+                                    <label class="form-check-label" for="{{person}}_proficiencies_{{proficiency.id}}">{{proficiency.name}} <small style="color: #{{proficiency.icon_color_hex}};">({{proficiency.icon_initials}})</small></label>
+                                </div>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% for tag in context.tags.results %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" 
+                                    name="{{person}}_tag_{{tag.id}}" 
+                                    id="{{participant}}_tag_{{tag.id}}" 
+                                    {% if tag.id in values.tags %} checked {% endif %}>
+                                    <label class="form-check-label" for="{{person}}_tag_{{tag.id}}">{{tag.name}}</label>
+                                </div>
+                            {% endfor %} 
+                        <td colspan="2">
+                            <div class="row">
+                                <div class="col-12">
+                                    <input type="text" class="form-control" placeholder="Alert Text" 
+                                        name="{{person}}_alert_text" 
+                                        id="{{person}}_alert_text" 
+                                        value="{{values.alert.text}}"><br>
+                                </div>
+                                <div class="col-6">
+                                    <input class="form-check-input" type="checkbox" 
+                                        name="{{person}}_prevent_check_in" 
+                                        id="{{person}}_prevent_check_in" 
+                                        {% if values.alert.prevent_check_in %} checked {% endif %}>
+                                    <label class="form-check-label" for="{{person}}_{{tag_id}}">Prevent Customer from Checking In</label>
+                                </div>
+                                <div class="col-6">
+                                    <label for="{{person}}_color_hex">Select Alert Colour:</label>
+                                    <select id="{{person}}_color_hex" name="{{person}}_color_hex" class="form-select">
+                                        <option value="ff0000" {%if "ff0000"|match_ids:values.alert.color_hex %} selected {% endif %}>Red</option>
+                                        <option value="8b0000" {%if "8b0000"|match_ids:values.alert.color_hex %} selected {% endif %}>Dark Red</option>
+                                        <option value="ffa500" {%if "ffa500"|match_ids:values.alert.color_hex %} selected {% endif %}>Orange</option>
+                                        <option value="ffff00" {%if "ffff00"|match_ids:values.alert.color_hex %} selected {% endif %}>Yellow</option>
+                                        <option value="008000" {%if "008000"|match_ids:values.alert.color_hex %} selected {% endif %}>Green</option>
+                                        <option value="00ff00" {%if "00ff00"|match_ids:values.alert.color_hex %} selected {% endif %}>Lime</option>
+                                        <option value="00b3a7" {%if "00b3a7"|match_ids:values.alert.color_hex %} selected {% endif %}>Teal</option>
+                                        <option value="0000ff" {%if "0000ff"|match_ids:values.alert.color_hex %} selected {% endif %}>Blue</option>
+                                        <option value="000080" {%if "000080"|match_ids:values.alert.color_hex %} selected {% endif %}>Navy</option>
+                                        <option value="7fffd4" {%if "7fffd4"|match_ids:values.alert.color_hex %} selected {% endif %}>Aquamarine</option>
+                                        <option value="800080" {%if "800080"|match_ids:values.alert.color_hex %} selected {% endif %}>Purple</option>
+                                        <option value="dda0dd" {%if "dda0dd"|match_ids:values.alert.color_hex %} selected {% endif %}>Plum</option>
+                                        <option value="ffc0cb" {%if "ffc0cb"|match_ids:values.alert.color_hex %} selected {% endif %}>Pink</option>
+                                        <option value="ff1493" {%if "ff1493"|match_ids:values.alert.color_hex %} selected {% endif %}>Deep Pink</option>
+                                        <option value="a52a2a" {%if "a52a2a"|match_ids:values.alert.color_hex %} selected {% endif %}>Brown</option>
+                                        <option value="bdb76b" {%if "bdb76b"|match_ids:values.alert.color_hex %} selected {% endif %}>Khaki</option>
+                                        <option value="ffffff" {%if "ffffff"|match_ids:values.alert.color_hex %} selected {% endif %}>White</option>
+                                        <option value="000000" {%if "000000"|match_ids:values.alert.color_hex %} selected {% endif %}>Black</option>
+                                        <option value="808080" {%if "808080"|match_ids:values.alert.color_hex %} selected {% endif %}>Gray</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer">
+            <a type="button" class="btn btn-dark" href="{% url 'home_page' %}">Cancel and back to the Home Page</a>
+            <button type="submit" class="btn btn-primary">Save and Continue</button>
+        </form>
+        </div>
+    </div>
+</div>
 
     <div class="modal fade" id="document_id_info_modal" tabindex="-1">
         <div class="modal-dialog">

@@ -3,8 +3,7 @@ from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import redirect, render, reverse
 
 from data_manager.forms import CapitanLoginUpdateForm, TypeformKeyUpdateForm
-from data_manager.views import aws_api
-from endpoints.aws_api import logging
+from endpoints.aws_api import aws_class, logging
 from endpoints.django_tools import create_user, delete_all_users_except
 
 
@@ -27,8 +26,8 @@ def capitan_credentials(request):
 
         # Check if the form is valid:
         if form.is_valid():
-            delete_all_users_except(aws_api.capitan_username)
-            aws_api.update_secrets(
+            delete_all_users_except(aws_class.get_secret("capitan_username"))
+            aws_class.update_secrets(
                 "capitan",
                 [
                     form.cleaned_data["capitan_username"],
@@ -62,17 +61,21 @@ def list_forms(__):
 
     list_of_forms = {}
     logging.info("Loading forms from S3 bucket")
-    for json_object in aws_api.get_bucket_items("json"):
+    for json_object in aws_class.get_bucket_items("json"):
         filename = json_object.get("Key", "")
         if not filename.endswith(".json"):
             continue
 
-        typeform_data = aws_api.read_json_file(filename)
+        typeform_data = aws_class.read_json_file(filename)
         if typeform_data is None:
             continue
 
+        title = typeform_data.get("information", {}).get("form_name", "")
+        title = title.replace("/", "-").replace("\\", "-")
+        title = title.replace('"', "").replace("'", "")
+
         list_of_forms[(filename.split(".")[0])] = {
-            "form_name": typeform_data.get("information", {}).get("form_name", ""),
+            "form_name": title.title(),
             "last_modified_at": typeform_data.get("information", {}).get(
                 "last_updated_at", ""
             ),
@@ -88,15 +91,15 @@ def list_forms(__):
 
     typeform_form = TypeformKeyUpdateForm(
         initial={
-            "webhook_address": aws_api.ingest_address,
-            "typeform_key": aws_api.typeform_key,
+            "webhook_address": aws_class.create_ingest_address(),
+            "typeform_key": aws_class.get_secret("typeform_key"),
         }
     )
 
     capitan_form = CapitanLoginUpdateForm(
         initial={
-            "email": aws_api.capitan_username,
-            "password": aws_api.capitan_password,
+            "email": aws_class.get_secret("capitan_username"),
+            "password": aws_class.get_secret("capitan_password"),
         }
     )
 
@@ -124,7 +127,7 @@ def data_manager_history(request, typeform_id=""):
     Returns:
         The history of the typeform_id.
     """
-    typeform_data = aws_api.read_json_file(typeform_id)
+    typeform_data = aws_class.read_json_file(typeform_id)
     history = typeform_data.get("information", {}).get("history", [])
     context = {
         "context": typeform_data,
@@ -161,5 +164,5 @@ def remove_form(request, typeform_id="", check="check", form_name=""):
         )
 
     if "sure" in check:
-        aws_api.delete_json_file(typeform_id)
+        aws_class.delete_json_file(typeform_id)
         return redirect(reverse("list_forms"))

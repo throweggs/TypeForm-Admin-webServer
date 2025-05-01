@@ -6,6 +6,7 @@ The functions are:
     - send_emergency_info_to_capitan: Sends the emergency contact information to Capitan API.
 """
 
+import json
 from datetime import datetime
 
 from endpoints.aws_api import logging
@@ -39,8 +40,14 @@ def send_multiple_customer_profiles_to_capitan(
         logging.info(text)
         person_history.append(text)
 
-        dur = int(details.get("documents", {}).get("form_expiry_years", None))
+        persons_typeform_fields = {}
+        for f_key, f_details in typeform_data.get("fields", {}).items():
+            if f_details.get("assigned_customer_id") == person:
+                persons_typeform_fields[f_key] = f_details
+
+        dur = details.get("documents", {}).get("form_expiry_years", None)
         if dur is not None:
+            dur = int(dur)
             expiration_date = (
                 timestamp.replace(year=timestamp.year + dur)
                 .astimezone()
@@ -48,7 +55,6 @@ def send_multiple_customer_profiles_to_capitan(
             )
         else:
             expiration_date = None
-
         response, customer_id = send_basic_info_to_capitan(
             details, typeform_data, sorted_answers
         )
@@ -67,23 +73,50 @@ def send_multiple_customer_profiles_to_capitan(
         path_to_pdf_file = ""
 
         capitan_endpoints = {
-            "Capitan Profile": send_profile_info_to_capitan(
-                customer_id, typeform_data, sorted_answers
+            "Capitan Profile": send_data_to_capitan(
+                customer_id,
+                persons_typeform_fields,
+                sorted_answers,
+                "customer_data_field_id",
+                typeform_data.get("customer_data_fields", {}),
+                "",
+                "patch",
             ),
-            "Emergency Contact": send_emergency_info_to_capitan(
-                details, customer_id, typeform_data.get("emergency_contact_fields", [])
+            "Emergency Contact": send_data_to_capitan(
+                customer_id,
+                persons_typeform_fields,
+                sorted_answers,
+                "emergency_contact_data_field_id",
+                typeform_data.get("emergency_contact_fields", {}),
+                "emergency-contacts/",
+                "post",
             ),
-            "Medical Info": send_medical_info_to_capitan(
-                details, customer_id, typeform_data.get("medical_information", [])
+            "Medical Info": send_data_to_capitan(
+                customer_id,
+                persons_typeform_fields,
+                sorted_answers,
+                "medical_information_data_field_id",
+                typeform_data.get("medical_information", {}),
+                "medical-notes/",
+                "post",
             ),
-            "Persons Proficiencies": send_proficiencies_info_to_capitan(
+            "Persons Proficiencies": send_tags_proficiencies_info_to_capitan(
                 details,
                 customer_id,
                 typeform_data.get("proficiencies", []).get("results", []),
                 dur,
+                "proficiency_id",
+                "proficiencies",
+                "grant-customer-proficiency/",
             ),
-            "Persons Tags": send_tags_info_to_capitan(
-                details, customer_id, typeform_data.get("tags", []).get("results", [])
+            "Persons Tags": send_tags_proficiencies_info_to_capitan(
+                details,
+                customer_id,
+                typeform_data.get("tags", []).get("results", []),
+                None,
+                "tag_name",
+                "tags",
+                "add-customer-tag/",
             ),
             "Persons Alerts": add_alert_to_capitan(
                 details, customer_id, expiration_date
@@ -112,21 +145,21 @@ def send_multiple_customer_profiles_to_capitan(
             logging.info(verbose)
             person_history.append(verbose)
 
-            rtn_code, rtn_text = capitan.upload_pdf(
-                path_to_pdf_file,
-                details,
-                customer_id,
-                timestamp.astimezone().replace(microsecond=0).isoformat(),
-                expiration_date,
-            )
+        rtn_code = rtn_text = None
+        rtn_code, rtn_text = capitan.upload_pdf(
+            path_to_pdf_file,
+            details,
+            customer_id,
+            timestamp.astimezone().replace(microsecond=0).isoformat(),
+            expiration_date,
+        )
 
-            if rtn_code is None:
-                verbose = f"{title}: {rtn_text}"
-            else:
-                verbose = f"{title}: {rtn_code}: {rtn_text}"
-
-            logging.info(verbose)
-            person_history.append(verbose)
+        if rtn_code is None:
+            verbose = f"Attaching PDF: {rtn_text}"
+        else:
+            verbose = f"Attaching PDF: {rtn_code}: {rtn_text}"
+        logging.info(verbose)
+        person_history.append(verbose)
 
         if isinstance(person_history, list):
             person_history = " || ".join(person_history)
@@ -135,12 +168,14 @@ def send_multiple_customer_profiles_to_capitan(
             history += person_history
 
     # Link the customers together
-    response = process_linked_persons(
-        typeform_data, persons_customer_ids, customer_id, sorted_answers
-    )
-    logging.info(response)
+    if len(persons_customer_ids) > 1:
+        if customer_id is not None and customer_id != "":
+            response = process_linked_persons(
+                typeform_data, persons_customer_ids, customer_id, sorted_answers
+            )
+            logging.info(response)
 
-    history += "\nLINKING CUSTOMERS: " + response
+            history += "\nLINKING CUSTOMERS: " + response
     return history
 
 
@@ -190,26 +225,36 @@ def send_basic_info_to_capitan(persons_setup, typeform_data, answers):
     verbose_rtn = ""
     customer_id = None
 
-    response = capitan.request_data_post(url, payload)
+    response = capitan.send_data(url, payload, "POST")
     rtn_text = response.get("error_message", "ERROR")
     rtn_code = response.get("status_code")
 
     if rtn_code in [200, 201]:
         rtn_text = "New Customer Created"
+    if rtn_code in [404]:
+        rtn_text = "HTTPError: 404, page not found"
     if rtn_code in [400]:
         if "existing_customer_with_basic_info" in response.get("error_type", ""):
-            rtn_text = "existing_customer_with_basic_info"
+            rtn_text = "existing_customer_with_basic_info_found"
+            rtn_code = 200
         if "existing_customer_with_email" in response.get("error_type", ""):
             rtn_text = "existing_customer_with_email"
             payload.pop("email")
 
             # Try to create customer without email
-            response = capitan.request_data_post(url, payload)
+            response = capitan.send_data(url, payload, "POST")
             rtn_code = response.get("status_code")
             if rtn_code in [200, 201]:
                 rtn_text = "New Customer Created"
+            if rtn_code in [404]:
+                rtn_text = "HTTPError: 404, page not found"
             if rtn_code in [400]:
-                logging.error(response.get("error_message", "ERROR Creating Profile"))
+                if "existing_customer_with_basic_info" in response.get(
+                    "error_type", ""
+                ):
+                    rtn_text = "existing_customer_with_basic_info_found"
+                    rtn_code = 200
+            else:
                 rtn_text = response.get("error_message", "ERROR")
 
     rtn_text = rtn_text.replace("_", " ").title()
@@ -221,7 +266,15 @@ def send_basic_info_to_capitan(persons_setup, typeform_data, answers):
     return verbose_rtn, customer_id
 
 
-def send_profile_info_to_capitan(customer_id, typeform_data, answers):
+def send_data_to_capitan(
+    customer_id,
+    typeform_data,
+    answers,
+    field_name_lookup,
+    dataset,
+    capitan_endpoint,
+    method,
+):
     """
     Args:
         person: dict - The dictionary of answers for a person.
@@ -234,131 +287,53 @@ def send_profile_info_to_capitan(customer_id, typeform_data, answers):
 
     payload = {}
 
-    url = capitan.url + "customers/"
-
-    for field_id, field in typeform_data.get("fields", {}).items():
+    for field_id, field in typeform_data.items():
         answer = label = None
-        if str(field.get("customer_data_field_id", "")) != "":
-            customer_data_field_id = field.get("customer_data_field_id")
+        if str(field.get(field_name_lookup, "")) != "":
+            dataset_key = field.get(field_name_lookup)
+            # Now we have an key for the dataset, we can get the matching answer from the return and SORTED answers dict
+            for tf_key, tf_answer in answers.items():
+                if str(tf_key) == str(field_id):
+                    answer = tf_answer.get("answer", "")
+                    break
+            # Now we have identify the answer and the question, we now need to look up the label from the Capitan Endpoint dataset.
+            for data in dataset:
+                if str(data.get("id")) == str(dataset_key):
+                    label = data.get("label", None)
 
-            for customer_data_field in typeform_data.get("customer_data_fields", []):
-                if str(customer_data_field.get("id")) == str(customer_data_field_id):
-                    label = customer_data_field.get("label", None)
+                    if payload.get(label, None) is None:
+                        payload[label] = answer
                     break
 
-            answer = answers.get(field_id, {}).get("answer", None)
-            payload[label] = answer
-
-        if answer is None or label is None:
-            # No point processing questions that don't have an answer
-            continue
-
-        payload[label] = answer
-
     if not payload:
-        return None, "No Profile data to send to Capitan"
+        return None, "No data to send."
 
-    url += f"{customer_id}"
-    response = capitan.request_data_patch(url, payload)
-    rtn_code = response.get("status_code")
-    if rtn_code not in [200, 201]:
-        logging.error(response.get("error_message", "ERROR Updating Profile"))
-        rtn_text = response.get("error_message", "ERROR")
+    url = capitan.url + "customers/" + str(customer_id) + "/" + capitan_endpoint
+
+    response = capitan.send_data(url, payload, method.upper())
+
+    rtn_code = str(response.get("status_code"))
+
+    if rtn_code in ["200", "201"]:
+        rtn_text = "Data Sent Successfully"
+    elif rtn_code in ["404"]:
+        rtn_text = "HTTPError: 404, page not found"
     else:
-        rtn_text = "Customer Details Updated"
+        rtn_text = response.get(
+            "error_message", response.get("detail", response.get("Response", "ERROR"))
+        )
 
     return rtn_code, rtn_text
 
 
-def send_emergency_info_to_capitan(customer_details, customer_id, emergency_fields):
-    """
-    Args:
-        person: dict - The dictionary of answers for a person.
-        emergency_fields: dict - The dictionary of emergency fields.
-    Function:
-        The function sends the emergency contact information to Capitan.
-    Returns:
-        response: dict - The response status code from the Capitan API.
-    """
-    payload = {}
-
-    for emergency_field in emergency_fields:
-        field_id = str(emergency_field.get("id"))
-        label = str(emergency_field.get("label"))
-        answer = (
-            customer_details.get("emergency_contact_data_field", {})
-            .get(field_id, {})
-            .get("answer", "")
-        )
-
-        if answer is None or answer == "":
-            # No point processing questions that don't have an answer
-            continue
-
-        payload[label] = answer
-
-    if not payload:
-        return None, "Emergency Contact: No Emergency Contact Data"
-
-    url = f"{capitan.url}customers/{customer_id}/emergency-contacts/"
-    response = capitan.request_data_post(url, payload)
-    rtn_code = response.get("status_code")
-    rtn_text = response.get("error_message", "ERROR")
-    if response.get("status_code") in [200, 201]:
-        rtn_text = "New Emergency Contact Created"
-    if response.get("status_code") == 400:
-        logging.error(response.get("error_message", "ERROR Updating Emergency Contact"))
-        rtn_text = response.get("error_type", "ERROR")
-
-    return rtn_code, rtn_text
-
-
-def send_medical_info_to_capitan(customer_details, customer_id, medical_data_fields):
-    """
-    Args:
-        person: dict - The dictionary of answers for a person.
-        medical_data_fields: dict - The dictionary of medical data fields.
-    Function:
-        The function sends the medical information to Capitan.
-    Returns:
-        response: dict - The response status code from the Capitan API.
-    """
-    payload = {}
-    for medical_field in medical_data_fields:
-        field_id = str(medical_field.get("id"))
-        label = str(medical_field.get("label"))
-        answer = (
-            customer_details.get("medical_information_data_field", {})
-            .get(field_id, {})
-            .get("answer")
-        )
-
-        if answer is None:
-            # No point processing questions that don't have an answer
-            continue
-
-        payload[label] = answer
-
-    if not payload:
-        return None, "No Medical Data"
-
-    url = f"{capitan.url}customers/{customer_id}/medical-notes/"
-    response = capitan.request_data_post(url, payload)
-    rtn_code = response.get("status_code")
-    rtn_text = response.get("error_message", "ERROR")
-    if response.get("status_code") in [200, 201]:
-        rtn_text = "New Medical Information Created"
-    if response.get("status_code") == 400:
-        logging.error(
-            response.get("error_message", "ERROR Updating Medical Information")
-        )
-        rtn_text = response.get("error_type", "ERROR")
-
-    return rtn_code, rtn_text
-
-
-def send_proficiencies_info_to_capitan(
-    persons_details, customer_id, proficiencies, expiration_years=None
+def send_tags_proficiencies_info_to_capitan(
+    persons_details,
+    customer_id,
+    dataset,
+    expiration_years,
+    field_name,
+    name,
+    capitan_endpoint,
 ):
     """
     Args:
@@ -370,71 +345,39 @@ def send_proficiencies_info_to_capitan(
         response: dict - The response status code from the Capitan API.
     """
 
-    pro_ids = []
+    the_ids_submitted = []
     rtn_code = None
     payload = {}
-    for proficiency_id in persons_details.get("proficiencies", []):
-        payload["proficiency_id"] = str(proficiency_id)
+    for an_id in persons_details.get(name, []):
+        payload[field_name] = str(an_id)
         if expiration_years is not None:
             payload["expiration_years"] = expiration_years
 
-        for proficiency in proficiencies:
-            if proficiency.get("id") == proficiency_id:
-                pro_ids.append(proficiency.get("name"))
+        for field in dataset:
+            if field.get("id") == an_id:
+                the_name = field.get("name", "")
+                if name == "tags":
+                    payload[field_name] = the_name
 
-        url = f"{capitan.url}gym-endpoints/grant-customer-proficiency/{customer_id}/"
-        response = capitan.request_data_post(url, payload)
-        if response.get("status_code") in [200]:
-            pro_ids.append(str(proficiency_id))
-            rtn_code = response.get("status_code")
+        url = f"{capitan.url}gym-endpoints/{capitan_endpoint}{customer_id}/"
+        response = capitan.send_data(url, payload, "POST")
+        rtn_code = str(response.get("status_code", ""))
+
+        if rtn_code in ["400"]:
+            if response.get("detail", "") == "The customer already has this tag.":
+                the_ids_submitted.append(f"{the_name} ({str(an_id)}): Already Exists")
+        elif rtn_code in ["200", "201"]:
+            the_ids_submitted.append(f"{the_name} ({str(an_id)}): Added")
+            rtn_text = response.get("detail", "ERROR")
         else:
-            logging.error(
-                f"Error adding proficiency {proficiency_id} to customer {customer_id}"
-            )
+            the_ids_submitted.append(f"{the_name} ({str(an_id)}): ERROR {rtn_code}")
 
-    if len(pro_ids) == 0:
-        rtn_text = "No Proficiencies to add."
+    if len(the_ids_submitted) == 0:
+        rtn_text = "None to add."
     else:
-        rtn_text = f"'{', '.join(pro_ids)}' Added"
+        rtn_text = ", ".join(the_ids_submitted)
 
-    return rtn_code, rtn_text
-
-
-def send_tags_info_to_capitan(persons_details, customer_id, tags):
-    """
-    Args:
-        person: dict - The dictionary of answers for a person.
-        customer_details: dict - The dictionary of customer details.
-    Function:
-        The function sends the tags information to Capitan.
-    Returns:
-        response: dict - The response status code from the Capitan API.
-    """
-
-    tag_ids = []
-    rtn_code = None
-    for tag_id in persons_details.get("tags", []):
-        payload = {}
-        for tag in tags:
-            if tag.get("id") == tag_id:
-                payload = {"tag_name": tag.get("name")}
-
-        if not payload:
-            continue
-
-        url = f"{capitan.url}gym-endpoints/add-customer-tag/{customer_id}/"
-        response = capitan.request_data_post(url, payload)
-        if response.get("status_code") in [200]:
-            tag_ids.append(str(tag_id))
-            rtn_code = response.get("status_code")
-        else:
-            logging.error(f"Error adding tag {tag_id} to customer {customer_id}")
-
-    if len(tag_ids) == 0:
-        rtn_text = "No Tags to add."
-    else:
-        rtn_text = f"Tags: '{', '.join(tag_ids)}' Added"
-    return rtn_code, rtn_text
+    return None, rtn_text
 
 
 def add_alert_to_capitan(persons_details, customer_id, expiration_date):
@@ -463,10 +406,16 @@ def add_alert_to_capitan(persons_details, customer_id, expiration_date):
         payload["expiry_date"] = expiration_date
 
     url = f"{capitan.url}customers/{customer_id}/alerts/"
-    response = capitan.request_data_post(url, payload)
-    rtn_code = response.get("status_code")
+    response = capitan.send_data(url, payload, "POST")
+    rtn_code = str(response.get("status_code"))
+    if rtn_code in ["200", "201"]:
+        rtn_text = "Alert Created"
+    elif rtn_code in ["404"]:
+        rtn_text = "HTTPError: 404, page not found"
+    else:
+        rtn_text = response.get("error_message", response.get("detail", "ERROR"))
 
-    return rtn_code, response
+    return rtn_code, rtn_text
 
 
 def process_linked_persons(
@@ -548,7 +497,7 @@ def send_link_customer(customer_id, link_to_customer_id, fields, answers):
             "related_customer_id": int(link_to_customer_id),
         }
 
-        response = capitan.request_data_post(url, payload)
+        response = capitan.send_data(url, payload)
         rtn_code = response.get("status_code")
         verbose_rtn += f"{rtn_code}: {customer_id} {relation} to {link_to_customer_id}"
     if verbose_rtn == "":

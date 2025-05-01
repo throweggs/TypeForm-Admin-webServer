@@ -1,12 +1,9 @@
-from datetime import datetime
-
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseBadRequest, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
 
-from endpoints.aws_api import aws_api_service as aws_api
-from endpoints.aws_api import logging
+from endpoints.aws_api import aws_class, logging
 from endpoints.capitan_api import capitan
 from ingest_data._1_process_new_form import attach_persons_data_fields
 
@@ -23,7 +20,7 @@ def data_manager_pages(request, typeform_id, page):
             page,
             typeform_id,
         )
-    typeform_data = aws_api.read_json_file(typeform_id)
+    typeform_data = aws_class.read_json_file(typeform_id)
     if page == 1:
         # ensure there are always 4 persons in the typeform_data
         if len(typeform_data.get("persons", {})) < 4:
@@ -34,7 +31,21 @@ def data_manager_pages(request, typeform_id, page):
 
         typeform_data = get_proficiencies_and_tags_and_relations(typeform_data)
         typeform_data = get_capitan_document_template_ids(typeform_data)
-        aws_api.write_json_file(typeform_id, typeform_data)
+        aws_class.write_json_file(typeform_id, typeform_data)
+
+    labels = {}
+    for field_id, field in typeform_data["fields"].items():
+        the_string = field.get("field_title", "")
+        while "{{field:" in the_string:
+            start = the_string.split("{{field:", 1)[0]
+            the_id = the_string.split("{{field:", 1)[1]
+            the_id = the_id.split("}}", 1)[0]
+            end = the_string.split("}}", 1)[1]
+            if the_id not in labels:
+                labels[the_id] = len(labels) + 1
+            the_string = start + f"[Dynamic Field ({labels[the_id]})]" + end
+        typeform_data["fields"][field_id]["field_title"] = the_string
+
     context = {
         "context": typeform_data,
         "typeform_id": typeform_id,
@@ -75,7 +86,7 @@ def data_manager_submit(request, page, typeform_id):
         After the processing function has returned the updated typeform_data the function will save the data to the json file.
         Then the page number will incremented the function returns the next page of the form.
     """
-    typeform_data = aws_api.read_json_file(typeform_id)
+    typeform_data = aws_class.read_json_file(typeform_id)
     typeform_data = get_proficiencies_and_tags_and_relations(typeform_data)
     post_request = request.POST.dict()
     if "csrfmiddlewaretoken" in post_request:
@@ -87,7 +98,7 @@ def data_manager_submit(request, page, typeform_id):
     if page == 3:
         typeform_data = process_page_3(post_request, typeform_data)
 
-    response = aws_api.write_json_file(typeform_id, typeform_data)
+    response = aws_class.write_json_file(typeform_id, typeform_data)
     logging.info(f"Written to File: {response}")
 
     if page < 4:
@@ -105,7 +116,7 @@ def get_capitan_document_template_ids(typeform_data):
         capitan_document_template_ids: list - A list of dictionaries containing the document template ids.
     """
 
-    response = capitan.request_data_get("document-templates/")
+    response = capitan.send_data(capitan.url + "document-templates/", {}, "GET")
     results = response.get("results", [])
 
     typeform_data["capitan_document_template_ids"] = {}
@@ -131,9 +142,11 @@ def get_proficiencies_and_tags_and_relations(typeform_data):
     typeform_data["linked_customer_relation_choices"] = []
     typeform_data["proficiencies"] = []
     typeform_data["tags"] = []
-    typeform_data["proficiencies"] = capitan.request_data_get("proficiencies/")
-    typeform_data["tags"] = capitan.request_data_get("customer-tags/")
-    org_config = capitan.request_data_get("organization-config/")
+    typeform_data["proficiencies"] = capitan.send_data(
+        capitan.url + "proficiencies/", {}, "GET"
+    )
+    typeform_data["tags"] = capitan.send_data(capitan.url + "customer-tags/", {}, "GET")
+    org_config = capitan.send_data(capitan.url + "organization-config/", {}, "GET")
     relations = []
     linked_customer_relation_choices = []
 

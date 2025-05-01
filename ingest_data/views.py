@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import render
 
-from endpoints.aws_api import aws_api_service as aws_api
+from endpoints.aws_api import aws_class
 
 from ._1_process_new_form import process_new_form
 from ._2_process_existing_form import process_existing_form
@@ -49,11 +49,21 @@ def new_or_existing_form(data):
         return HttpResponse(status=400, content="No Definition ID")
     logging.info("Definition ID: %s", definition_id)
 
-    if aws_api.check_if_json_object_exists(f"{definition_id}.json"):
+    if aws_class.check_if_json_object_exists(f"{definition_id}.json"):
         logging.info("Form already exists.")
-        history_text = process_existing_form(definition_id, data)
-        return HttpResponse(status=200, content="Existing Form \n" + history_text)
+        code, history_text = process_existing_form(definition_id, data)
+        try:
+            code = int(code)
+        except ValueError:
+            code = 200
+        return HttpResponse(status=code, content="Existing Form \n" + history_text)
     else:
         logging.info("New form.")
-        text = process_new_form(definition_id, data)
-        return HttpResponse(status=201, content="SUCCESS: New Form Ingested \n " + text)
+        code, text = process_new_form(definition_id, data)
+        try:
+            code = int(code)
+        except ValueError:
+            code = 200
+        return HttpResponse(
+            status=code, content="SUCCESS: New Form Ingested \n " + text
+        )

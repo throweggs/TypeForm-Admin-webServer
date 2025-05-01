@@ -14,16 +14,29 @@
             <h1 class="display-1">Data Manager</h1>
             <p class="display-5">All Forms</p>
         </div>
-        <div class="col-auto float-end">
+        <div class="col-7 float-end">
             <br>
-            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#capitan_credentials">
-                Capitan Credentials
-            </button>
-            <br>
-            <br>
-            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#typeform_modal">
-                Typeform Webhook
-            </button>
+            <div class="row">
+                <div class="col-8">
+                    <p class="text-end"> To allow Typeform data to be passed to Capitan, you need to enter the login details for a Capitan here. <br>
+                </div>
+                <div class="col-4">
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#capitan_credentials">
+                        Capitan Credentials
+                    </button>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-8">
+                    <p class="text-end"> To allow Typeform to transmit data to this server. Please follow the instruction here. <br>
+                </div>
+                <div class="col-4">
+                    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#typeform_modal">
+                        Typeform Webhook
+                    </button>
+                </div>
+            </div>
+
     </div>
 
     <table class="table">
@@ -69,9 +82,21 @@
                 <div class="modal-body">
                     <p>To allow Typeform data to be passed to Capitan, you need to enter the login details for a Capitan below. <br>
                     {{ capitan_form }}
+                    <hr>
+                    <p>Please ensure the account has the following permissions.</p>
+
+                    <li> ✅ Is Active? </li>
+                    <li> ❌ Pin Mode Required? </li>
+                    <li> ❌ Can Log In To the Staff Site? </li>
+                    <li> ❌ Can Manage Events? </li>
+                    <li> ✅ Can Manage Customers? </li>
+                    <li> ✅ Can Manage Customer Proficiencies? </li>
+                    <li> ❌ Can Export Customer List? </li>
+                    <li> ❌ Can Access Reports? </li>
+                    <li> ❌ Is Organization Admin? </li>
+
                 </div>
                 <div class="modal-footer">
-                    <p><i>On saving you will be redirected to the login page, to enter your new details.</i></p>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <input class="btn btn-primary" type="submit" value="Save"></input>
                 </div>
