@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "fd8e990bcaa8c649ae40a8b2aa12690eb64a3871ffd92614471e5624ba4dd63b"
+            "sha256": "d0d98267999876316ae8d6b9e77ee8ad4110599f348bd345685cc776003797e5"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -353,12 +353,12 @@
         },
         "requests": {
             "hashes": [
-                "sha256:55365417734eb18255590a9ff9eb97e9e1da868d4ccd6402399eaf68af20a760",
-                "sha256:70761cfe03c773ceb22aa2f671b4757976145175cdfca038c02654d061d6dcc6"
+                "sha256:27babd3cda2a6d50b30443204ee89830707d396671944c998b5975b031ac2b2c",
+                "sha256:27d0316682c8a29834d3264820024b62a36942083d52caf2f14c0591336d3422"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.8'",
-            "version": "==2.32.3"
+            "version": "==2.32.4"
         },
         "s3transfer": {
             "hashes": [
