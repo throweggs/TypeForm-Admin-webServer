@@ -249,7 +249,7 @@ def split_history_string(the_string):
     """
     date = time = ""
 
-    date = the_string[:9]
+    date = the_string[:10]
     time = the_string[12:19]
     the_string = the_string[20:]
 

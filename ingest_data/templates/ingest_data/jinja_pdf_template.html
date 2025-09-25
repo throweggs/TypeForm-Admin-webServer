@@ -51,25 +51,37 @@
         {% for person, details in context %}
             <div class="card">
                 <div class="container">
-                {% if details['verbose'] != "Unassigned" %}
-                    <h2 class="title">Typeform Questions assigned to {{details['verbose']}}</h2>
-                {% endif %}
-                <h2 class="subtitle">{{details.label}}: {{details['name']}}</h2>
-                <ul>
-                    {% for field in details.fields %}
-                        <li>{{details.fields[field].field_title}}<li>
-                        <div class="tabbed"><code>{{details.fields[field].answer}}</code></div>
+                    {% if details['verbose'] != "Unassigned" %}
+                        <h2 class="title">Typeform Questions assigned to {{details['verbose']}}</h2>
+                    {% endif %}
+                    <h2 class="subtitle">{{details.label}}: {{details['name']}}</h2>
+                    <ul>
+                        {% for field in details.fields %}
+                            <li>{{details.fields[field].field_title}}<li>
+                            <div class="tabbed"><code>{{details.fields[field].answer}}</code></div>
+                            <br>
+                        {% endfor %}
+                        <hr>
                         <br>
-                    {% endfor %}
-                </ul>
-                {% if details['verbose'] != "Unassigned" %}
-                <p>
-                    Proficiencies Added: <code>{{ details.proficiencies }}</code>
-                    Tags Added: <code>{{ details.tags }}</code><br>
-                    Linked Person: <code>{{ details.link_profiles }}</code><br>
-                    Alert: {{details.alert|safe}}
-                </p>
-                {% endif %}
+                        {%if details['signature'] %}
+                        <b><li>{{details['signature'].question }}<li></b>
+                        <div class="tabbed fs-3" style="font-family: 'Brush Script MT', cursive; font-size: 40px;">{{details['signature'].signed}}</div>
+                        <br>
+                        <hr>
+                        {%endif%}
+    
+                    </ul>
+                    {% if details['verbose'] != "Unassigned" %}
+                    <p>
+                        Proficiencies Added: <code>{{ details.proficiencies }}</code>
+                        Tags Added: <code>{{ details.tags }}</code><br>
+                        Linked Person: <code>{{ details.link_profiles }}</code><br>
+                        Alert: {{details.alert|safe}}
+                    </p>
+                    {% endif %}
+
+
+
                 </div>
             </div>
         {% endfor %}

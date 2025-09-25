@@ -7,7 +7,11 @@ from datetime import datetime as dt
 from endpoints.aws_api import aws_class, logging
 from ingest_data._1_process_new_form import attach_fields_from_new_form
 
-from ._3_sort_answers import sort_answers, sort_answers_into_persons
+from ._3_sort_answers import (
+    check_if_stop_processing_form_selected,
+    sort_answers,
+    sort_answers_into_persons,
+)
 from ._4_send_to_capitan import send_multiple_customer_profiles_to_capitan
 
 
@@ -73,12 +77,16 @@ def process_existing_form(typeform_id, data):
     typeform_data["information"]["last_submission_at"] = submitted_at
 
     sorted_answers = sort_answers(data)
-    persons = sort_answers_into_persons(sorted_answers, typeform_data)
-    save_to_pdf = sort_answers_for_pdf(sorted_answers, typeform_data)
-    save_to_pdf["submitted_at"] = submitted_at
-    history_text = send_multiple_customer_profiles_to_capitan(
-        persons, typeform_data, typeform_id, sorted_answers
-    )
+    if check_if_stop_processing_form_selected(sorted_answers, typeform_data):
+        history_text = "Stop processing Submitted form. Customer has select a 'Stop Processing Form' option..."
+
+    else:
+        persons = sort_answers_into_persons(sorted_answers, typeform_data)
+        save_to_pdf = sort_answers_for_pdf(sorted_answers, typeform_data)
+        save_to_pdf["submitted_at"] = submitted_at
+        history_text = send_multiple_customer_profiles_to_capitan(
+            persons, typeform_data, typeform_id, sorted_answers
+        )
     # store response in the json file
     typeform_data["information"]["history"] = aws_class.insert_history_json_file(
         history_text, typeform_data["information"]["history"]

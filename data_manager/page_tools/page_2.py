@@ -20,6 +20,7 @@ def process_page_2(post_request, typeform_data):
 
     sorted_data = {}
     for key, value in post_request.items():
+
         question_id = "_".join(key.split("_")[0:1])
         typeform_fields = "_".join(key.split("_")[1:])
         if value not in ["", "Unassigned"]:
@@ -55,6 +56,15 @@ def process_page_2(post_request, typeform_data):
         field = get_fields_dict()
         if "choice" in typeform_fields.get("field_type"):
             field["choices_question_id"] = typeform_fields.get("choices_question_id")
+        if the_dict.get("stop_processing_form_id", None) is not None:
+            field["stop_processing_form"] = True
+        else:
+            field["stop_processing_form"] = False
+
+        if the_dict.get("signature_field_id", None) is not None:
+            field["signature_field"] = True
+        else:
+            field["signature_field"] = False
 
         field["field_title"] = typeform_fields.get("field_title")
         field["field_type"] = typeform_fields.get("field_type")

@@ -20,4 +20,6 @@ def get_fields_dict():
         "choices_question_id": "",
         "save_to_pdf": False,
         "push_me": False,
+        "stop_processing_form": False,
+        "signature_field": "",
     }

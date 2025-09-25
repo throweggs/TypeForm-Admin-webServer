@@ -43,6 +43,26 @@ def sort_answers(data):
     return sorted_answers
 
 
+def check_if_stop_processing_form_selected(sorted_answers, typeform_data):
+    """
+    Args:
+        sorted_answers: dict - The answers from the Typeform webhook.
+        typeform_data: dict - The data from the Typeform webhook.
+    Function:
+        The function checks if the stop_processing_form field is set to True for any of the answers.
+    Returns:
+        bool - True if stop_processing_form is set to True for any of the answers, False otherwise.
+    """
+    for values in sorted_answers.values():
+
+        for field_key, typeform_field in typeform_data.get("fields", {}).items():
+            if values.get("field_id", "") == field_key:
+                if typeform_field.get("stop_processing_form", False):
+                    # Stop processing the form if the stop_processing_form field is set to True.
+                    return True
+    return False
+
+
 def sort_answers_into_persons(sorted_answers, typeform_data):
     """
     Args:

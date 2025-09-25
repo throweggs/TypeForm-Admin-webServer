@@ -5,6 +5,8 @@ import json
 import logging
 import os
 from datetime import datetime as dt
+from datetime import timezone
+from time import gmtime, strftime
 
 from boto3 import client, session
 from botocore.exceptions import ClientError, NoCredentialsError, ParamValidationError
@@ -222,9 +224,14 @@ class AwsApiService:
         """
         Insert a new history entry into history log list.
         """
+        now = dt.now().strftime("%d-%m-%Y %H:%M:%S")
+
         if history is None:
             history = []
-        history.insert(0, f"{dt.now().strftime('%Y-%m-%d %H:%M:%S')}: {history_text}")
+        history.insert(
+            0,
+            f"{now}: {history_text}",
+        )
         return history[:1000]
 
     def write_json_file(self, file_name, content):

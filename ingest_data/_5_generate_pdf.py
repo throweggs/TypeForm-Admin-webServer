@@ -128,6 +128,18 @@ def attach_fields_to_persons(pdf_fields, dictionary, answers):
 
         field_title = insert_dynamic_fields_in_title(field_title, answers, dictionary)
         field_title = field_title.replace("'S ", "'s ")
+
+        sig = ""
+
+        if "text" in field_type.lower() and field_information.get(
+            "signature_field", False
+        ):
+            sig = answers.get(field_key, {}).get("answer", "")
+            pdf_fields[person]["signature"] = {"signed": sig, "question": field_title}
+
+        if sig != "":
+            continue
+
         answer = answers.get(field_key, {}).get("answer", "")
         if answer != "":
             if (

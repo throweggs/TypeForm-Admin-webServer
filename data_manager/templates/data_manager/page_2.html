@@ -43,61 +43,61 @@
                             </div>
                         </td>
                 {% endif %}
-                {% for typeform_id, data in context.fields.items %}
+                {% for question_id, question_info in context.fields.items %}
                 <tr>
 
 
-                    {% if "_choice" in data.field_type %}
+                    {% if "_choice" in question_info.field_type %}
                         <tr class="table-primary">
-                            <td>{{data.field_type|remove_characters:"_"}}</td>
-                            <td colspan=4>{{data.field_title|remove_dynamic_label}}</td>
-                    {% elif data.field_type == "choice" %}
+                            <td>{{question_info.field_type|remove_characters:"_"}}</td>
+                            <td colspan=4>{{question_info.field_title|remove_dynamic_label}}</td>
+                    {% elif question_info.field_type == "choice" %}
                         <tr class="table-light">
                             <td> -- choice</td>
-                            <td>{{data.field_title|remove_dynamic_label}}</td>
-                    {% elif "text" in data.field_type %}
+                            <td>{{question_info.field_title|remove_dynamic_label}}</td>
+                    {% elif "text" in question_info.field_type %}
                     <tr class="table-success">
                         <td>Text</td>
-                        <td>{{data.field_title|remove_dynamic_label}}</td>
-                    {% elif "date" in data.field_type %}
+                        <td>{{question_info.field_title|remove_dynamic_label}}</td>
+                    {% elif "date" in question_info.field_type %}
                         <tr class="table-warning">
                             <td>Date</td>
-                            <td>{{data.field_title|remove_dynamic_label}}</td>
-                    {% elif "phone_number" in data.field_type %}
+                            <td>{{question_info.field_title|remove_dynamic_label}}</td>
+                    {% elif "phone_number" in question_info.field_type %}
                         <tr class="table-light">
                             <td>Phone Number</td>
-                            <td>{{data.field_title|remove_dynamic_label}}</td>
-                    {% elif "yes" in data.field_type %}
+                            <td>{{question_info.field_title|remove_dynamic_label}}</td>
+                    {% elif "yes" in question_info.field_type %}
                         <tr class="table-danger">
                             <td>Yes No</td>
-                            <td>{{data.field_title|remove_dynamic_label}}</td>
+                            <td>{{question_info.field_title|remove_dynamic_label}}</td>
                     {% else %}
                         <tr class="table-info">
-                            <td>{{ data.field_type|remove_characters:"_" }}</td>
-                            <td>{{data.field_title|remove_dynamic_label}}</td>
+                            <td>{{ question_info.field_type|remove_characters:"_" }}</td>
+                            <td>{{question_info.field_title|remove_dynamic_label}}</td>
                     {% endif %}
 
-                    {% if "_choice" not in data.field_type %}
+                    {% if "_choice" not in question_info.field_type %}
                     <td>
 
                     <div class="form-check form-switch">
-                        <span data-bs-toggle="checkbox" data-bs-target="{{typeform_id}}_save_to_pdf">
-                        <input class="form-check-input" type="checkbox" id="{{typeform_id}}_push_me" name="{{typeform_id}}_push_me" data-bs-toggle="collapse" data-bs-target="#assigned_customer_{{typeform_id}}" {% if data.push_me %} checked {% endif %}>
+                        <span data-bs-toggle="checkbox" data-bs-target="{{question_id}}_save_to_pdf">
+                        <input class="form-check-input" type="checkbox" id="{{question_id}}_push_me" name="{{question_id}}_push_me" data-bs-toggle="collapse" data-bs-target="#assigned_customer_{{question_id}}" {% if question_info.push_me %} checked {% endif %}>
                         </span>
                     </div>
                     </td>
 
                     <td>
-                        <div class="row collapse {% if data.push_me %} show {% endif %}" id="assigned_customer_{{typeform_id}}">
+                        <div class="row collapse {% if question_info.push_me %} show {% endif %}" id="assigned_customer_{{question_id}}">
                         <div class="col-3">
                             <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" id="{{typeform_id}}_save_to_pdf" name="{{typeform_id}}_save_to_pdf" data-bs-toggle="collapse" 
-                                {% if data.push_me and data.save_to_pdf %}
+                                <input class="form-check-input" type="checkbox" id="{{question_id}}_save_to_pdf" name="{{question_id}}_save_to_pdf" data-bs-toggle="collapse" 
+                                {% if question_info.push_me and question_info.save_to_pdf %}
                                 checked 
-                                {% elif not data.save_to_pdf or not data.push_me %} 
+                                {% elif not question_info.save_to_pdf or not question_info.push_me %} 
                                 ""
                                 {% endif %}>
-                                <label class="form-check-label" for="{{typeform_id}}_save_to_pdf">
+                                <label class="form-check-label" for="{{question_id}}_save_to_pdf">
                                     Save to PDF <label>
                             </div>
                         </div>
@@ -107,53 +107,59 @@
                                 {% if details.active %}
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="radio" 
-                                        name="{{typeform_id}}_assigned_customer_id" 
-                                        id="{{typeform_id}}_assigned_customer_id" 
-                                        {% if person == data.assigned_customer_id %} 
+                                        name="{{question_id}}_assigned_customer_id" 
+                                        id="{{question_id}}_assigned_customer_id" 
+                                        {% if person == question_info.assigned_customer_id %} 
                                         checked 
                                         {% endif %} 
                                         value={{person}}>
-                                        <label class="form-check-label" for="{{typeform_id}}_assigned_customer_id">Assign to {{details.label}}</label>
+                                        <label class="form-check-label" for="{{question_id}}_assigned_customer_id">Assign to {{details.label}}</label>
                                     </div>
                                 {% endif %}
                             {% endfor %}
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="radio" 
-                                name="{{typeform_id}}_assigned_customer_id"
-                                id="{{typeform_id}}_assigned_customer_id" 
-                                {% if data.assigned_customer_id == "" %} 
+                                name="{{question_id}}_assigned_customer_id"
+                                id="{{question_id}}_assigned_customer_id" 
+                                {% if question_info.assigned_customer_id == "" %} 
                                 checked 
                                 {% endif %} 
                                 value="">
-                                <label class="form-check-label" for="{{typeform_id}}_assigned_customer">
+                                <label class="form-check-label" for="{{question_id}}_assigned_customer">
                                     Leave Unassigned<label>
                                 </div>
                             </div> 
 
                             <div class="col-5">
-                                <label for="{{typeform_id}}_capitan_field_to_update">Assign to Capitan Field...</label>
-                                <select class="form-select" name="{{typeform_id}}_capitan_field_to_update" id="{{typeform_id}}_capitan_field_to_update">
+                                <label for="{{question_id}}_capitan_field_to_update">Assign to Capitan Field...</label>
+                                <select class="form-select" name="{{question_id}}_capitan_field_to_update" id="{{question_id}}_capitan_field_to_update">
                                     <option value="">Leave Unassigned: Response will just be save to pdf, if option is selected.</option>
 
-                                    {% for data_point in context.customer_data_fields %}
-                                        {% if data.field_type in data_point.type or data_point.type in data.field_type %}
+                                    {% for customer_data in context.customer_data_fields %}
+                                        {% if question_info.field_type in customer_data.type or customer_data.type in question_info.field_type %}
 
-                                            <option name="{{typeform_id}}_customer_data_field_id" value="customer_data_field_id_{{data_point.id}}" {{ data_point.id| do_ids_match:data.customer_data_field_id }}>Personal Data: {{data_point.label|remove_characters:"_"}}</option>
+                                            <option name="{{question_id}}_customer_data_field_id" value="customer_data_field_id_{{customer_data.id}}" {{ customer_data.id| do_ids_match:question_info.customer_data_field_id }}>Personal Data: {{customer_data.label|remove_characters:"_"}}</option>
                                         {% endif %}
                                     {% endfor %}
-                                    {% for data_point in context.emergency_contact_fields %}
+                                    {% for emergency_data in context.emergency_contact_fields %}
 
-                                        {% if data.field_type in data_point.type or data_point.type in data.field_type %}
-                                            <option name="{{typeform_id}}_emergency_contact_data_field_id" value="emergency_contact_data_field_id_{{data_point.id}}" {{ data_point.id| do_ids_match:data.emergency_contact_data_field_id }}>Emergency Data: {{data_point.label|remove_characters:"_"}}</option>
+                                        {% if question_info.field_type in emergency_data.type or emergency_data.type in question_info.field_type %}
+                                            <option name="{{question_id}}_emergency_contact_data_field_id" value="emergency_contact_data_field_id_{{emergency_data.id}}" {{ emergency_data.id| do_ids_match:question_info.emergency_contact_data_field_id }}>Emergency Data: {{emergency_data.label|remove_characters:"_"}}</option>
                                         {% endif %}
                                     {% endfor %}
-                                    {% for data_point in context.medical_information %}
-                                        {% if data.field_type in data_point.type or data_point.type in data.field_type %}
-                                            <option name="{{typeform_id}}_medical_information_data_field_id" value="medical_information_data_field_id_{{data_point.id}}" {{ data_point.id| do_ids_match:data.medical_information_data_field_id }}>Medical Data: {{data_point.label|remove_characters:"_"}}</option>
+                                    {% for medical_data in context.medical_information %}
+                                        {% if question_info.field_type in medical_data.type or medical_data.type in question_info.field_type %}
+                                            <option name="{{question_id}}_medical_information_data_field_id" value="medical_information_data_field_id_{{medical_data.id}}" {{ medical_data.id| do_ids_match:question_info.medical_information_data_field_id }}>Medical Data: {{medical_data.label|remove_characters:"_"}}</option>
                                         {% endif %}
                                     {% endfor %}
-
+                                    {% if "choice" in  question_info.field_type %}
+                                        <option name="{{question_id}}_stop_processing_form" value="stop_processing_form_id_{{question_id}}" {% if question_info.stop_processing_form %} selected {% endif %}>Stop processing form if this choice is selected.</option>
+                                    {% endif %}
+                                    {% if "text" in  question_info.field_type %}
+                                    <option name="{{question_id}}_signature_field" value="signature_field_id_{{question_id}}" {% if question_info.signature_field %} selected {% endif %}>Signature Field</option>
+                                {% endif %}
                                 </select>
+
                             </div>
                         </div>
                     </td>
