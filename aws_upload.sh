@@ -1,5 +1,4 @@
-account="022717055220"  # the project account
-#account="905418435367" # personal account
+account=""  # the project account
 
 
 #!/bin/bash
